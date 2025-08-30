@@ -1,1 +1,34 @@
-// package.json placeholder
+{
+  "name": "oms-express-pg-auth",
+  "version": "1.0.0",
+  "description": "Office Management System with Express, PostgreSQL, JWT Auth",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kaushaltopre/oms-express-pg-auth.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/kaushaltopre/oms-express-pg-auth/issues"
+  },
+  "homepage": "https://github.com/kaushaltopre/oms-express-pg-auth#readme"
+}

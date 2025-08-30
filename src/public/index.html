@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Auth Test</title>
+</head>
+<body>
+  <h1>🔐 Auth Demo</h1>
+
+  <h3>Login</h3>
+  <input type="email" id="loginEmail" placeholder="Email" />
+  <input type="password" id="loginPassword" placeholder="Password" />
+  <button onclick="login()">Login</button>
+
+  <h3>Get My Info</h3>
+  <button onclick="getMe()">Get /me</button>
+
+  <h3>Create User (Admin Only)</h3>
+  <input type="text" id="newName" placeholder="Name" />
+  <input type="email" id="newEmail" placeholder="Email" />
+  <input type="password" id="newPassword" placeholder="Password" />
+  <button onclick="createUser()">Create User</button>
+
+  <pre id="output"></pre>
+
+  <script>
+    let token = "";
+
+    function login() {
+      const email = document.getElementById("loginEmail").value;
+      const password = document.getElementById("loginPassword").value;
+
+      fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      })
+        .then(res => res.json())
+        .then(data => {
+          token = data.token;
+          document.getElementById("output").textContent = JSON.stringify(data, null, 2);
+        });
+    }
+
+    function getMe() {
+      fetch("/api/auth/me", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById("output").textContent = JSON.stringify(data, null, 2);
+        });
+    }
+
+    function createUser() {
+      const name = document.getElementById("newName").value;
+      const email = document.getElementById("newEmail").value;
+      const password = document.getElementById("newPassword").value;
+
+      fetch("/api/auth/admin/create-user", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ name, email, password }),
+      })
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById("output").textContent = JSON.stringify(data, null, 2);
+        });
+    }
+  </script>
+</body>
+</html>

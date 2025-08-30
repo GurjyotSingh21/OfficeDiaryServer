@@ -1,1 +1,95 @@
-// auth.controller.js placeholder
+import bcrypt from 'bcrypt';
+import {
+  signupService,
+  loginService,
+  firstLoginResetService,
+  changePasswordService,
+} from "../services/auth.service.js";
+
+function generateRandomPassword(length = 10) {
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$!';
+  return Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+}
+
+
+export const adminCreateUser = async (req, res) => {
+  try {
+    const { name, email, role } = req.body;
+
+    if (!name || !email || !role) {
+      return res.status(400).json({ message: 'Name, email, and role are required' });
+    }
+
+    const rawPassword = generateRandomPassword();
+    const user = await signupService(name, email, rawPassword, role, true); // must_reset_password = true
+
+    res.status(201).json({
+      message: 'User created',
+      user: {
+        id: user.id,
+        name,
+        email: user.email,
+        role: user.role,
+        must_reset_password: user.must_reset_password
+      },
+      generated_password: rawPassword
+    });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ message: "Missing email or password" });
+    }
+
+    const result = await loginService(email, password);
+    if (result.resetRequired) {
+      return res.status(403).json(result);
+    }
+    res.json(result);
+  } catch (err) {
+    res.status(401).json({ message: err.message });
+  }
+};
+
+
+export const firstLoginReset = async (req, res) => {
+  try {
+    const { email, currentPassword, newPassword } = req.body;
+
+    console.log("🔍 Incoming reset request:", req.body); // Add this for debugging
+
+    if (!email || !currentPassword || !newPassword) {
+      return res.status(400).json({ message: "Missing required fields" });
+    }
+
+    const user = await firstLoginResetService(email, currentPassword, newPassword);
+    res.json({ message: "Password updated. Please login again.", user });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+
+
+export const changePassword = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { oldPassword, newPassword } = req.body;
+    const user = await changePasswordService(userId, oldPassword, newPassword);
+    res.json({ message: "Password changed", user });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+export const me = async (req, res) => {
+  const { id, email, role } = req.user;
+  res.json({ id, email, role });
+};
