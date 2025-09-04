@@ -10,4 +10,12 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false },
 });
 
+pool.connect()
+  .then(() => {
+    console.log("DB connected successfully");
+  })
+  .catch((err) => {
+    console.error("DB connection error:", err.message);
+  });
+
 export default pool;

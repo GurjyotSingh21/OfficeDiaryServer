@@ -1,0 +1,72 @@
+import { applyLeave, fetchedLeaveById, fetchedAllLeaves, changeLeaveStatus, removeLeave } from '../service/leave.service.js';
+
+
+//Apply for Leave 
+export const applyForLeave = async (req, res) => {
+  try {
+    const { user_id, user_name, email_id, role, leave_type, start_date, end_date, reason } = req.body;
+    const document_path = req.file ? req.file.path : null;  
+    const leave = await applyLeave(user_id, user_name, email_id, role, leave_type, start_date, end_date, reason, document_path);
+    res.status(201).json({ message: 'Leave applied successfully', leave });
+  } catch (error) {
+    console.error('Error applying for leave:', error);
+    res.status(500).json({ error: error.message });
+  } 
+};
+
+// Get Leave By Id (Only the user who applied)
+export const getLeaveByIdController = async (req, res) => {
+  try { 
+    const { id } = req.params;
+    const { user_id } = req.body; // Assuming user_id is sent in the body for authentication
+    const leave = await fetchedLeaveById(id, user_id
+    );
+    res.status(200).json({ leave });
+  } catch (error) {
+    console.error('Error fetching leave by ID:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
+
+// Get All Leaves (Only Admin)
+export const getAllLeavesController = async (req, res) => {
+  try {
+    const { role } = req.body; 
+    const leaves = await fetchedAllLeaves(role);
+    res.status(200).json({ leaves });
+  }
+  catch (error) {
+    console.error('Error fetching all leaves:', error);
+    res.status(500).json({ error: error.message });
+  }
+
+};
+
+
+
+// Update Leave Status (Admin/Manager/HR/Team Lead)
+export const updateLeaveStatusController = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, role } = req.body;
+    const updatedLeave = await changeLeaveStatus(id, status, role);
+    res.status(200).json({ message: 'Leave status updated successfully', updatedLeave });
+  } catch (error) {
+    console.error('Error updating leave status:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// Delete Leave (Only applied user or admin)  
+export const deleteLeaveController = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { user_id, role } = req.body; 
+    const deletedLeave = await removeLeave(id, user_id, role);
+    res.status(200).json({ message: 'Leave deleted successfully', deletedLeave });
+  } catch (error) {
+    console.error('Error deleting leave:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
