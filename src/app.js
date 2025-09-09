@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import "./config/db.js"; 
 import authRoutes from "./auth/routes/auth.routes.js";
+<<<<<<< HEAD
 import adminRoutes from "./auth/routes/admin.routes.js";
 import leaveRoutes from "./leave/routes/leave.route.js";
 import attendanceRoutes from "./attendance/routes/attendance.routes.js";
@@ -10,6 +11,14 @@ import settingsRoutes from "./settings/routes/settings.routes.js";
 import userRoutes from "./users/routes/user.routes.js";
 import testRoutes from './auth/routes/test.routes.js';
 import progressReportRoutes from './prgress_report/routes/progress_report.route.js';
+=======
+//import testRoutes from './auth/routes/test.routes.js';
+import adminRoutes from './auth/routes/admin.routes.js';
+import profileRoutes from './settings/routes/profile.routes.js';
+import employeeRoutes from './admin/routes/employee.routes.js';
+import attendanceStatusRoutes from './settings/routes/attendanceStatus.routes.js';
+import breakRoutes from './breaks/routes/break.routes.js';
+>>>>>>> 6110802 (break,profile)
 
 const app = express();
 
@@ -17,6 +26,10 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.static("public"));
+app.use('/api/profile', profileRoutes);
+app.use('/api/admin/employees', employeeRoutes);
+app.use('/api/settings', attendanceStatusRoutes);
+app.use('/api/breaks', breakRoutes);
 
 //Health check
 app.get("/health", (_req, res) => {

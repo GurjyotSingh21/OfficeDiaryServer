@@ -43,20 +43,18 @@ export const adminCreateUser = async (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-
-    if (!email || !password) {
-      return res.status(400).json({ message: "Missing email or password" });
-    }
-
     const result = await loginService(email, password);
+
     if (result.resetRequired) {
       return res.status(403).json(result);
     }
-    res.json(result);
+
+    res.json(result); // result includes token + user
   } catch (err) {
     res.status(401).json({ message: err.message });
   }
 };
+
 
 
 export const firstLoginReset = async (req, res) => {

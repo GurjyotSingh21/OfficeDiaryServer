@@ -1,5 +1,6 @@
 export const ROLE_HIERARCHY = {
-  founder: 5,
+  ceo: 6,
+  'general manager': 5,
   'product manager': 4,
   hr: 4,
   'team leader': 3,
