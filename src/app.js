@@ -3,7 +3,17 @@ import cors from "cors";
 import "./config/db.js"; 
 import authRoutes from "./auth/routes/auth.routes.js";
 <<<<<<< HEAD
+<<<<<<< HEAD
 import adminRoutes from "./auth/routes/admin.routes.js";
+=======
+//import testRoutes from './auth/routes/test.routes.js';
+import adminRoutes from './auth/routes/admin.routes.js';
+import profileRoutes from './settings/routes/profile.routes.js';
+import employeeRoutes from './admin/routes/employee.routes.js';
+import attendanceStatusRoutes from './settings/routes/attendanceStatus.routes.js';
+import breakRoutes from './breaks/routes/break.routes.js';
+
+>>>>>>> cbc7773 (Update app.js)
 import leaveRoutes from "./leave/routes/leave.route.js";
 import attendanceRoutes from "./attendance/routes/attendance.routes.js";
 import taskRoutes from "./tasks/routes/task.routes.js";
