@@ -9,6 +9,7 @@ import taskRoutes from "./tasks/routes/task.routes.js";
 import settingsRoutes from "./settings/routes/settings.routes.js";
 import userRoutes from "./users/routes/user.routes.js";
 import testRoutes from './auth/routes/test.routes.js';
+import progressReportRoutes from './prgress_report/routes/progress_report.route.js';
 
 const app = express();
 
@@ -31,6 +32,7 @@ app.use("/api/tasks", taskRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/users", userRoutes);
 app.use('/api/test', testRoutes);
+app.use("/api/progress-reports", progressReportRoutes); 
 
 //Default Fallback
 app.use((_req, res) => {

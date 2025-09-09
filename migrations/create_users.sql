@@ -26,6 +26,7 @@ CREATE TABLE users (
     email VARCHAR(150) UNIQUE NOT NULL,
     password TEXT NOT NULL,
     role VARCHAR(20) DEFAULT 'employee' CHECK (role IN ('admin', 'employee')),
+    department_id INT NULL,
     must_reset_password BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
