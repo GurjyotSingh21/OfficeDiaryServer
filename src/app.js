@@ -4,6 +4,10 @@ import "./config/db.js"; // init DB connection
 import authRoutes from "./auth/routes/auth.routes.js";
 //import testRoutes from './auth/routes/test.routes.js';
 import adminRoutes from './auth/routes/admin.routes.js';
+import profileRoutes from './settings/routes/profile.routes.js';
+import employeeRoutes from './admin/routes/employee.routes.js';
+import attendanceStatusRoutes from './settings/routes/attendanceStatus.routes.js';
+import breakRoutes from './breaks/routes/break.routes.js';
 
 const app = express();
 //app.use('/api/test', testRoutes);
@@ -11,6 +15,10 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.static("public"));
+app.use('/api/profile', profileRoutes);
+app.use('/api/admin/employees', employeeRoutes);
+app.use('/api/settings', attendanceStatusRoutes);
+app.use('/api/breaks', breakRoutes);
 
 // Health check
 app.get("/health", (_req, res) => res.json({ status: "OK" }));

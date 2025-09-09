@@ -1,10 +1,12 @@
 import { verifyToken } from "../utils/jwt.util.js";
 import jwt from 'jsonwebtoken';
 
+
 export const authenticateUser = (req, res, next) => {
   const authHeader = req.headers.authorization;
+
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Missing or invalid token' });
+    return res.status(401).json({ message: 'Unauthorized: No token provided' });
   }
 
   const token = authHeader.split(' ')[1];
@@ -14,17 +16,26 @@ export const authenticateUser = (req, res, next) => {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     console.log("✅ Decoded token:", decoded);
+
     req.user = {
       id: decoded.id,
       email: decoded.email,
       role: decoded.role
     };
+
     next();
   } catch (err) {
     console.error("❌ JWT verification error:", err.message);
-    return res.status(401).json({ message: 'Invalid or expired token' });
+
+    const isExpired = err.name === 'TokenExpiredError';
+    const message = isExpired
+      ? 'Invalid or expired token'
+      : 'Invalid token';
+
+    return res.status(403).json({ message });
   }
 };
+
 
 
 // ✅ Middleware to verify JWT and attach user to request

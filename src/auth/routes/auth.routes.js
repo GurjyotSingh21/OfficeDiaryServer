@@ -26,6 +26,5 @@ router.post(
   allowRoles(['admin']),
   adminCreateUser
 );
-router.post('/admin-create-user',authenticateUser, authenticateAdmin, adminCreateUser);
 export default router;
 
