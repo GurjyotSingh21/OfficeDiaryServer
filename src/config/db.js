@@ -1,4 +1,6 @@
 import pkg from 'pg';
+import dns from 'dns';
+
 const { Pool } = pkg;
 
 const pool = new Pool({
@@ -8,14 +10,9 @@ const pool = new Pool({
   port: 5432,
   database: 'postgres',
   ssl: { rejectUnauthorized: false },
+  lookup: (hostname, options, callback) => {
+    dns.lookup(hostname, { family: 4 }, callback); // 👈 Force IPv4
+  },
 });
-
-pool.connect()
-  .then(() => {
-    console.log("DB connected successfully");
-  })
-  .catch((err) => {
-    console.error("DB connection error:", err.message);
-  });
 
 export default pool;
