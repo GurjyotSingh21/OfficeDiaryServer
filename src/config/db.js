@@ -1,14 +1,15 @@
-import pkg from 'pg';
+import pkg from 'pg'; 
 import dns from 'dns';
 
 const { Pool } = pkg;
 
 const pool = new Pool({
-  user: 'postgres',
+  user: 'postgres.bseizpoocwfhiburyozf',
   password: 'root',
-  host: 'db.bseizpoocwfhiburyozf.supabase.co',
+  host: 'aws-1-ap-south-1.pooler.supabase.com',
   port: 5432,
   database: 'postgres',
+  pool_mode: 'session',
   ssl: { rejectUnauthorized: false },
   lookup: (hostname, options, callback) => {
     dns.lookup(hostname, { family: 4 }, callback); // 👈 Force IPv4
