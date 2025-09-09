@@ -12,7 +12,10 @@ import authRoutes from './auth/routes/auth.routes.js';
 import swaggerUi from 'swagger-ui-express';
 import YAML from 'yamljs';
 
+<<<<<<< HEAD
 >>>>>>> 6110802 (break,profile)
+=======
+>>>>>>> 9cc726c (Update server.js)
 
 dotenv.config();
 
