@@ -8,7 +8,7 @@ import profileRoutes from './settings/routes/profile.routes.js';
 import employeeRoutes from './admin/routes/employee.routes.js';
 import attendanceStatusRoutes from './settings/routes/attendanceStatus.routes.js';
 import breakRoutes from './breaks/routes/break.routes.js';
-import adminRoutes from "./auth/routes/admin.routes.js";
+
 import leaveRoutes from "./leave/routes/leave.route.js";
 import attendanceRoutes from "./attendance/routes/attendance.routes.js";
 import taskRoutes from "./tasks/routes/task.routes.js";
