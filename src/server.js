@@ -9,7 +9,6 @@ import authRoutes from './auth/routes/auth.routes.js';
 import swaggerUi from 'swagger-ui-express';
 import YAML from 'yamljs';
 
-import app from "./app.js";
 
 dotenv.config();
 
