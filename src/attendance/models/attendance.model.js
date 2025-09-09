@@ -37,3 +37,4 @@ export const getWorkedHours = async (userId, period) => {
   const result = await pool.query(query, [userId]);
   return result.rows;
 };
+
