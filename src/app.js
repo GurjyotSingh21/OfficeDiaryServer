@@ -15,16 +15,9 @@ import testRoutes from './auth/routes/test.routes.js';
 import progressReportRoutes from './prgress_report/routes/progress_report.route.js';
 import swaggerUi from  'swagger-ui-express';
 import swaggerFile from 'swagger-output.json'
-
 import adminRoutes from './auth/routes/admin.routes.js';
 
 const app = express();
-
-//Middlewares
-const express = require('express');
-//const swaggerUi = require('swagger-ui-express');
-//const swaggerFile = require('swagger-output.json'); // adjust path if needed
-
 //app.use('/api/test', testRoutes);
 //app.use('/api', testRoutes);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerFile));
