@@ -3,7 +3,6 @@ import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
-
 import "./config/db.js"; 
 import authRoutes from "./auth/routes/auth.routes.js";
 //import testRoutes from './auth/routes/test.routes.js';
@@ -57,6 +56,3 @@ res.status(404).json({ message: "Route not found" });
 });
 
 export default app;
-
-
-
