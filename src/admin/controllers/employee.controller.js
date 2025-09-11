@@ -7,7 +7,7 @@ export const getEmployeeListWithStatus = async (req, res) => {
         u.id,
         u.name,
         u.role,
-        u."profilePic",
+        u.profilepic,
         CASE 
           WHEN a.check_in IS NOT NULL AND a.check_out IS NULL THEN 'Active'
           ELSE 'Inactive'
