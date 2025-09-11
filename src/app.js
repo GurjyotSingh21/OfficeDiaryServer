@@ -3,6 +3,7 @@ import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
+import swaggerFile from "../swagger-output.json" assert { type: "json" };
 import "./config/db.js"; 
 import authRoutes from "./auth/routes/auth.routes.js";
 //import testRoutes from './auth/routes/test.routes.js';
@@ -18,8 +19,8 @@ import settingsRoutes from "./settings/routes/settings.routes.js";
 import userRoutes from "./users/routes/user.routes.js";
 import testRoutes from './auth/routes/test.routes.js';
 //import progressReportRoutes from './prgress_report/routes/progress_report.route.js';
-import swaggerUi from "swagger-ui-express";
-import swaggerFile from "../swagger-output.json" assert { type: "json" };
+
+
 
 const app = express();
 const swaggerFile = require("../swagger-output.json");
