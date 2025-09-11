@@ -12,7 +12,7 @@ import breakRoutes from './breaks/routes/break.routes.js';
 const express = require('express');
 const swaggerUi = require('swagger-ui-express');
 const swaggerFile = require('swagger-output.json'); // adjust path if needed
-const app = express();
+
 //app.use('/api/test', testRoutes);
 //app.use('/api', testRoutes);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerFile));
