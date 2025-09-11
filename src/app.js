@@ -15,6 +15,8 @@ import settingsRoutes from "./settings/routes/settings.routes.js";
 import userRoutes from "./users/routes/user.routes.js";
 import testRoutes from './auth/routes/test.routes.js';
 //import progressReportRoutes from './prgress_report/routes/progress_report.route.js';
+import swaggerUi from "swagger-ui-express";
+import swaggerFile from "../swagger-output.json" assert { type: "json" };
 
 const app = express();
 
@@ -26,6 +28,7 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/admin/employees', employeeRoutes);
 app.use('/api/settings', attendanceStatusRoutes);
 app.use('/api/breaks', breakRoutes);
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerFile));
 
 //Health check
 app.get("/health", (_req, res) => {
