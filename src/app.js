@@ -1,5 +1,8 @@
 import express from "express";
 import cors from "cors";
+import swaggerUi from "swagger-ui-express";
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
 import "./config/db.js"; 
 import authRoutes from "./auth/routes/auth.routes.js";
 //import testRoutes from './auth/routes/test.routes.js';
@@ -19,7 +22,8 @@ import swaggerUi from "swagger-ui-express";
 import swaggerFile from "../swagger-output.json" assert { type: "json" };
 
 const app = express();
-
+const swaggerFile = require("../swagger-output.json");
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerFile));
 //Middlewares
 app.use(cors());
 app.use(express.json());
@@ -28,7 +32,7 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/admin/employees', employeeRoutes);
 app.use('/api/settings', attendanceStatusRoutes);
 app.use('/api/breaks', breakRoutes);
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerFile));
+
 
 //Health check
 app.get("/health", (_req, res) => {
