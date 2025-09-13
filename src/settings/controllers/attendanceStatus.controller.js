@@ -8,7 +8,11 @@ export const getClockedInEmployees = async (req, res) => {
         u.id,
         u.name,
         u.role,
-        u."profilePic"
+        u."profilePic",
+        CASE 
+          WHEN a.check_in::time > '10:05:00' THEN 'late'
+          ELSE 'on_time'
+        END AS status
       FROM users u
       JOIN attendance a ON u.id = a.user_id
       WHERE DATE(a.check_in) = CURRENT_DATE
@@ -16,18 +20,13 @@ export const getClockedInEmployees = async (req, res) => {
         AND u.role != 'admin';
     `);
 
-    res.json({
-      success: true,
-      data: result.rows
-    });
+    res.json({ success: true, data: result.rows });
   } catch (err) {
     console.error('Clocked-in fetch error:', err.message);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching clocked-in employees'
-    });
+    res.status(500).json({ success: false, message: 'Error fetching clocked-in employees' });
   }
 };
+
 
 // 🔴 Clocked Out
 export const getClockedOutEmployees = async (req, res) => {
@@ -39,6 +38,25 @@ export const getClockedOutEmployees = async (req, res) => {
         u.role,
         u."profilePic"
       FROM users u
+      JOIN attendance a ON u.id = a.user_id
+      WHERE DATE(a.check_in) = CURRENT_DATE
+        AND a.check_out IS NOT NULL
+        AND u.role != 'admin';
+    `);
+
+    res.json({ success: true, data: result.rows });
+  } catch (err) {
+    console.error('Clocked-out fetch error:', err.message);
+    res.status(500).json({ success: false, message: 'Error fetching clocked-out employees' });
+  }
+};
+
+
+export const getNotClockedInEmployees = async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT u.id, u.name, u.role, u."profilePic"
+      FROM users u
       WHERE u.role != 'admin'
         AND NOT EXISTS (
           SELECT 1
@@ -48,15 +66,9 @@ export const getClockedOutEmployees = async (req, res) => {
         );
     `);
 
-    res.json({
-      success: true,
-      data: result.rows
-    });
+    res.json({ success: true, data: result.rows });
   } catch (err) {
-    console.error('Clocked-out fetch error:', err.message);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching clocked-out employees'
-    });
+    console.error('Not clocked-in fetch error:', err.message);
+    res.status(500).json({ success: false, message: 'Error fetching not clocked-in employees' });
   }
 };
