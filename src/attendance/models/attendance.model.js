@@ -1,12 +1,25 @@
 import pool from '../../config/db.js';
 
 export const recordCheckIn = async (userId) => {
+  // Check if user already checked in today
+  const existing = await pool.query(
+    `SELECT 1 FROM attendance WHERE user_id = $1 AND DATE(check_in) = CURRENT_DATE`,
+    [userId]
+  );
+
+  if (existing.rows.length > 0) {
+    throw new Error('Already checked in today');
+  }
+
+  // Proceed with check-in
   const result = await pool.query(
     `INSERT INTO attendance (user_id, check_in) VALUES ($1, NOW()) RETURNING *`,
     [userId]
   );
+
   return result.rows[0];
 };
+
 
 export const recordCheckOut = async (userId) => {
   const result = await pool.query(
