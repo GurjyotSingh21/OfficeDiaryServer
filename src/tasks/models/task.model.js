@@ -1,14 +1,16 @@
 import pool from '../../config/db.js';
 
-export const createTask = async (title, description, assignedTo, assignedBy) => {
+// Create task with priority and assignment
+export const createTask = async (title, description, priority, assignedTo, assignedBy, dueDate) => {
   const result = await pool.query(
-    `INSERT INTO tasks (title, description, assigned_to, assigned_by)
-     VALUES ($1, $2, $3, $4) RETURNING *`,
-    [title, description, assignedTo, assignedBy]
+    `INSERT INTO tasks (title, description, priority, assigned_to, assigned_by, due_date)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+    [title, description, priority, assignedTo, assignedBy, dueDate]
   );
   return result.rows[0];
 };
 
+// Get tasks for a specific user
 export const getTasksForUser = async (userId) => {
   const result = await pool.query(
     `SELECT * FROM tasks WHERE assigned_to = $1 ORDER BY created_at DESC`,
@@ -17,12 +19,46 @@ export const getTasksForUser = async (userId) => {
   return result.rows;
 };
 
-export const updateTaskStatus = async (taskId, userId, status) => {
+// Get all tasks (admin only)
+export const getAllTasks = async () => {
+  const result = await pool.query(`
+    SELECT t.*, u.name AS assigned_to_name
+    FROM tasks t
+    LEFT JOIN users u ON t.assigned_to = u.id
+    ORDER BY t.created_at DESC
+  `);
+  return result.rows;
+};
+
+// Update task status with flow validation
+export const updateTaskStatus = async (taskId, userId, newStatus) => {
+  const validTransitions = {
+    'To-Do': ['In-Progress'],
+    'In-Progress': ['Completed'],
+    'Completed': []
+  };
+
+  const { rows } = await pool.query(`SELECT status FROM tasks WHERE id = $1 AND assigned_to = $2`, [taskId, userId]);
+  if (rows.length === 0) throw new Error('Unauthorized or task not found');
+
+  const currentStatus = rows[0].status;
+  if (!validTransitions[currentStatus].includes(newStatus)) {
+    throw new Error(`Invalid transition from ${currentStatus} to ${newStatus}`);
+  }
+
+  const query = newStatus === 'Completed'
+    ? `UPDATE tasks SET status = $1, completed_at = NOW() WHERE id = $2 AND assigned_to = $3 RETURNING *`
+    : `UPDATE tasks SET status = $1 WHERE id = $2 AND assigned_to = $3 RETURNING *`;
+
+  const result = await pool.query(query, [newStatus, taskId, userId]);
+  return result.rows[0];
+};
+
+// Submit daily log
+export const submitTaskLog = async (taskId, userId, log) => {
   const result = await pool.query(
-    `UPDATE tasks SET status = $1
-     WHERE id = $2 AND assigned_to = $3
-     RETURNING *`,
-    [status, taskId, userId]
+    `UPDATE tasks SET daily_log = $1 WHERE id = $2 AND assigned_to = $3 RETURNING *`,
+    [log, taskId, userId]
   );
   if (result.rowCount === 0) throw new Error("Unauthorized or task not found");
   return result.rows[0];

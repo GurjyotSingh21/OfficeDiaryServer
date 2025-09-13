@@ -1,23 +1,24 @@
 import {
-  createTaskService,
-  getTasksService,
-  updateTaskStatusService
-} from '../services/task.service.js';
-import { getTaskAssignmentMode } from '../../settings/services/settings.service.js';
+  createTask,
+  getTasksForUser,
+  getAllTasks,
+  updateTaskStatus,
+  submitTaskLog
+} from '../models/task.model.js';
 import { ROLE_HIERARCHY } from '../../config/roleHierarchy.js';
 import { findUserById } from '../../auth/models/user.model.js';
 
-export const createTask = async (req, res) => {
+// Create task with hierarchy check
+export const createTaskController = async (req, res) => {
   try {
-    const { title, description, assignedTo } = req.body;
+    const { title, description, priority, assignedTo, dueDate } = req.body;
     const assignedBy = req.user.id;
-
+    const assignedByName = req.user.name;
     const assignerRole = req.user.role;
     const targetUser = await findUserById(assignedTo);
     if (!targetUser) return res.status(404).json({ message: 'Target user not found' });
 
     const targetRole = targetUser.role;
-
     const assignerLevel = ROLE_HIERARCHY[assignerRole];
     const targetLevel = ROLE_HIERARCHY[targetRole];
 
@@ -29,31 +30,113 @@ export const createTask = async (req, res) => {
       return res.status(403).json({ message: 'Cannot assign tasks to higher-level roles' });
     }
 
-    const task = await createTaskService(title, description, assignedTo, assignedBy);
+    if (!['High', 'Medium', 'Low'].includes(priority)) {
+      return res.status(400).json({ message: 'Invalid priority level' });
+    }
+
+    const task = await createTask(title, description, priority, assignedTo, assignedBy, dueDate);
     res.status(201).json({ message: 'Task created', task });
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
 };
 
-
+// Get tasks for logged-in user
 export const getMyTasks = async (req, res) => {
   try {
     const userId = req.user.id;
-    const tasks = await getTasksService(userId);
-    res.json({ tasks });
+    const tasks = await getTasksForUser(userId);
+
+    const grouped = {
+      todo: [],
+      inProgress: [],
+      completed: []
+    };
+
+    tasks.forEach(task => {
+      if (task.status === 'To-Do') grouped.todo.push(task);
+      else if (task.status === 'In-Progress') grouped.inProgress.push(task);
+      else if (task.status === 'Completed') grouped.completed.push(task);
+    });
+
+    res.json({ success: true, data: grouped });
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
 };
 
-export const updateTaskStatus = async (req, res) => {
+// Admin: get all tasks
+export const getAllTasksController = async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const tasks = await getAllTasks();
+    res.json({ success: true, data: tasks });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+// Update task status
+export const updateTaskStatusController = async (req, res) => {
   try {
     const userId = req.user.id;
     const { taskId, status } = req.body;
-    const updated = await updateTaskStatusService(taskId, userId, status);
+    const updated = await updateTaskStatus(taskId, userId, status);
     res.json({ message: 'Task updated', task: updated });
   } catch (err) {
     res.status(403).json({ message: err.message });
+  }
+};
+
+// Submit daily log
+export const submitTaskLogController = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { taskId, log } = req.body;
+    const updated = await submitTaskLog(taskId, userId, log);
+    res.json({ message: 'Log submitted', task: updated });
+  } catch (err) {
+    res.status(403).json({ message: err.message });
+  }
+};
+export const getTodoTasks = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const result = await pool.query(
+      `SELECT * FROM tasks WHERE assigned_to = $1 AND status = 'To-Do' ORDER BY priority DESC, created_at DESC`,
+      [userId]
+    );
+    res.json({ success: true, tasks: result.rows });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+export const getInProgressTasks = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const result = await pool.query(
+      `SELECT * FROM tasks WHERE assigned_to = $1 AND status = 'In-Progress' ORDER BY priority DESC, created_at DESC`,
+      [userId]
+    );
+    res.json({ success: true, tasks: result.rows });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+export const getCompletedTasks = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const result = await pool.query(
+      `SELECT * FROM tasks WHERE assigned_to = $1 AND status = 'Completed' ORDER BY completed_at DESC NULLS LAST`,
+      [userId]
+    );
+    res.json({ success: true, tasks: result.rows });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
   }
 };
