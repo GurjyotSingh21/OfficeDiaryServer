@@ -8,7 +8,6 @@ export const getClockedInEmployees = async (req, res) => {
         u.id,
         u.name,
         u.role,
-       
         CASE 
           WHEN a.check_in::time > '10:05:00' THEN 'late'
           ELSE 'on_time'
@@ -35,8 +34,7 @@ export const getClockedOutEmployees = async (req, res) => {
       SELECT 
         u.id,
         u.name,
-        u.role,
-      
+        u.role
       FROM users u
       JOIN attendance a ON u.id = a.user_id
       WHERE DATE(a.check_in) = CURRENT_DATE
