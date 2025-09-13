@@ -47,7 +47,7 @@ app.use("/api/attendance", attendanceRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/users", userRoutes);
-app.use('/api/test', testRoutes);
+//app.use('/api/test', testRoutes);
 //app.use("/api/progress-reports", progressReportRoutes); 
 
 //Default Fallback
