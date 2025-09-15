@@ -7,6 +7,8 @@ import {
 } from '../models/task.model.js';
 import { ROLE_HIERARCHY } from '../../config/roleHierarchy.js';
 import { findUserById } from '../../auth/models/user.model.js';
+import pool from '../../config/db.js';
+
 
 // Create task with hierarchy check
 export const createTaskController = async (req, res) => {
