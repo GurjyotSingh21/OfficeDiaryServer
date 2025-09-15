@@ -7,7 +7,10 @@ import {
   submitTaskLogController,
   getTodoTasks,
   getInProgressTasks,
-  getCompletedTasks
+  getCompletedTasks,
+  getAllTodoTasks,
+  getAllInProgressTasks,
+  getAllCompletedTasks
 } from '../controllers/task.controller.js';
 
 import { requireAuth } from '../../auth/middlewares/auth.middleware.js';
@@ -34,4 +37,8 @@ router.get('/todo', requireAuth, getTodoTasks);
 router.get('/in-progress', requireAuth, getInProgressTasks);
 router.get('/completed', requireAuth, getCompletedTasks);
 
+//admin
+router.get('/admin/todo', requireAuth, allowRoles(['admin', 'CEO']), getAllTodoTasks);
+router.get('/admin/in-progress', requireAuth, allowRoles(['admin', 'CEO']), getAllInProgressTasks);
+router.get('/admin/completed', requireAuth, allowRoles(['admin', 'CEO']), getAllCompletedTasks);
 export default router;

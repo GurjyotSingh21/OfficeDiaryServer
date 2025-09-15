@@ -140,3 +140,45 @@ export const getCompletedTasks = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+export const getAllTodoTasks = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT t.*, u.name AS assigned_to_name
+      FROM tasks t
+      LEFT JOIN users u ON t.assigned_to = u.id
+      WHERE t.status = 'To-Do'
+      ORDER BY t.priority DESC, t.created_at DESC
+    `);
+    res.json({ success: true, tasks: result.rows });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+export const getAllInProgressTasks = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT t.*, u.name AS assigned_to_name
+      FROM tasks t
+      LEFT JOIN users u ON t.assigned_to = u.id
+      WHERE t.status = 'In-Progress'
+      ORDER BY t.priority DESC, t.created_at DESC
+    `);
+    res.json({ success: true, tasks: result.rows });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+export const getAllCompletedTasks = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT t.*, u.name AS assigned_to_name
+      FROM tasks t
+      LEFT JOIN users u ON t.assigned_to = u.id
+      WHERE t.status = 'Completed'
+      ORDER BY t.completed_at DESC NULLS LAST
+    `);
+    res.json({ success: true, tasks: result.rows });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
