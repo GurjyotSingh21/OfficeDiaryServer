@@ -88,6 +88,6 @@ export const changePassword = async (req, res) => {
 };
 
 export const me = async (req, res) => {
-  const { id, email, role } = req.user;
-  res.json({ id, email, role });
+  const { id, email, role, name } = req.user;
+  res.json({ id, email, role, name });
 };
