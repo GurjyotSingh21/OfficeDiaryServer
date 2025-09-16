@@ -1,21 +1,60 @@
+// src/chat/chat.gateway.js
 import { SIGNALING_EVENTS } from "../signaling/signaling.events.js";
 import * as chatService from "./chat.service.js";
+import db from "../config/db.js";
 
-export default function setupChat(io) {
+export function setupChat(io) {
+  // setInterval(() => {
+  //   io.to("test-room").emit("CHAT_MESSAGE", {
+  //     userId: "System",
+  //     message: "Ping from server",
+  //     time: new Date().toISOString(),
+  //   });
+  // }, 5000);
+
+  const participants = {};
+
   io.on("connection", (socket) => {
     console.log(`Chat connected: ${socket.id}`);
 
-    // Join a chat room
-    socket.on(SIGNALING_EVENTS.JOIN_CHAT, async ({ roomId, userId }) => {
+    
+
+    socket.on("JOIN_MEETING", async ({ meetingId, userId }) => {
       try {
-        socket.join(roomId);
+        // 🔍 Check if meeting exists in DB
+        const result = await db.query("SELECT * FROM meetings WHERE id = $1", [
+          meetingId,
+        ]);
+
+        if (result.rowCount === 0) {
+          socket.emit("INVALID_MEETING", { error: "Meeting not found" });
+          return;
+        }
+
+        //  Join room and track participants
+        socket.join(meetingId);
+
+        if (!participants[meetingId]) participants[meetingId] = [];
+        participants[meetingId].push(userId);
+
+        io.to(meetingId).emit("PARTICIPANT_LIST", participants[meetingId]);
+      } catch (err) {
+        console.error("Error in JOIN_MEETING:", err);
+        socket.emit("JOIN_ERROR", { error: "Internal server error" });
+      }
+    });
+
+    // Join a chat room
+    socket.on(SIGNALING_EVENTS.JOIN_CHAT, async ({ meetingId, userId }) => {
+      try {
+        socket.join(meetingId);
 
         // Send chat history (last 50 messages)
-        const history = await chatService.getMessages(roomId, 50);
+        const history = await chatService.getMessages(meetingId, 50);
         socket.emit(SIGNALING_EVENTS.CHAT_HISTORY, history);
 
         // Notify others
-        socket.to(roomId).emit(SIGNALING_EVENTS.CHAT_MESSAGE, {
+        socket.to(meetingId).emit(SIGNALING_EVENTS.CHAT_MESSAGE, {
           userId: "System",
           message: `User ${userId} joined the chat.`,
           time: new Date().toISOString(),
@@ -26,25 +65,32 @@ export default function setupChat(io) {
     });
 
     // Handle chat messages
-    socket.on(SIGNALING_EVENTS.CHAT_MESSAGE, async ({ roomId, userId, message }) => {
-      try {
-        const time = new Date().toISOString();
-        await chatService.sendMessage({ roomId, userId, message, time });
+    socket.on(
+      SIGNALING_EVENTS.CHAT_MESSAGE,
+      async ({ meetingId, userId, message }) => {
+        try {
+          const time = new Date().toISOString();
+          await chatService.sendMessage({ meetingId, userId, message, time });
 
-        io.to(roomId).emit(SIGNALING_EVENTS.CHAT_MESSAGE, {
-          userId,
-          message,
-          time,
-        });
-      } catch (err) {
-        console.error("Chat message error:", err);
+          io.to(meetingId).emit(SIGNALING_EVENTS.CHAT_MESSAGE, {
+            userId,
+            message,
+            time,
+          });
+        } catch (err) {
+          console.error("Chat message error:", err);
+        }
       }
-    });
+    );
+
+    // io.on("connection", (socket) => {
+    //    // Should log on every client connect
+    // });
 
     // Leave chat room
-    socket.on(SIGNALING_EVENTS.LEAVE_CHAT, ({ roomId, userId }) => {
-      socket.leave(roomId);
-      socket.to(roomId).emit(SIGNALING_EVENTS.CHAT_MESSAGE, {
+    socket.on(SIGNALING_EVENTS.LEAVE_CHAT, ({ meetingId, userId }) => {
+      socket.leave(meetingId);
+      socket.to(meetingId).emit(SIGNALING_EVENTS.CHAT_MESSAGE, {
         userId: "System",
         message: `User ${userId} left the chat.`,
         time: new Date().toISOString(),

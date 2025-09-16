@@ -1,40 +1,87 @@
-// server.js
-import dotenv from "dotenv";
-dotenv.config();
-import './config/db.js';
+// // src/main.js
+// import http from "http";
+// import { Server } from "socket.io";
+// import app from "./app.js";
+// import { setupSignaling } from "./signaling/signaling.gateway.js";
+// import { setupChat } from "./chat/chat.gateway.js";
+// import { setupMediasoup } from "./media/mediasoup.config.js";
 
-import express from "express";
+// const server = http.createServer(app);
+// const io = new Server(server, {
+//   cors: {
+//     origin: ["http://localhost:5500", "http://127.0.0.1:5500"],
+//     methods: ["GET", "POST"]
+//   }
+// });
+
+
+
+// // Setup Mediasoup SFU
+// setupMediasoup(io);
+
+// // Setup signaling and chat
+// setupSignaling(io);
+// setupChat(io);
+
+// io.on("connection", (socket) => {
+//   socket.emit("PING", "Socket.IO is working");
+// });
+
+// io.on("connection", (socket) => {
+//   console.log("Socket.IO connected:", socket.id);
+// });
+
+
+// const PORT = process.env.PORT || 5000;
+// server.listen(PORT, () => {
+//   console.log(`Server running on port ${PORT}`);
+// });
+
+
+// src/main.js
 import http from "http";
-import cors from "cors";
+import path from "path";
+import express from "express";
+import { fileURLToPath } from "url";
 import { Server } from "socket.io";
-import turnConfig from "./config/turn.config.js";
+import app from "./app.js";
+import { setupSignaling } from "./signaling/signaling.gateway.js";
+import { setupChat } from "./chat/chat.gateway.js";
+import { setupMediasoup } from "./media/mediasoup.config.js";
 
-import turnRoutes from "./config/turn.routes.js";
-import { initSignaling } from "./signaling/signaling.service.js";
-import { createMeeting, joinMeeting } from "./meetings/meeting.controller.js";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+// Serve static files from public folder
+app.use(express.static(path.join(__dirname, "../frontend")));
 
-app.use("/api/turn", turnRoutes);
-
-app.get("/ice-servers", (req, res) => {
-  res.json(turnConfig);
+// Catch-all route for SPA (serves index.html for any unknown path)
+app.get("/{*splat}", (req, res) => {
+  res.sendFile(path.join(__dirname, "../frontend", "index.html"));
 });
-
-// minimal REST endpoints for meetings
-app.post("/api/meetings", (req, res, next) => createMeeting(req, res, next));
-app.post("/api/meetings/:meetingId/join", (req, res, next) => joinMeeting(req, res, next));
 
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: "*" },
-  maxHttpBufferSize: 1e6
+  cors: {
+    origin: ["http://localhost:5500", "http://127.0.0.1:5500"],
+    methods: ["GET", "POST"]
+  }
 });
 
-// initialize signaling (loads signaling.gateway)
-initSignaling(io);
+// Setup Mediasoup SFU
+setupMediasoup(io);
+
+// Setup signaling and chat
+setupSignaling(io);
+setupChat(io);
+
+// Socket.IO connection logs
+io.on("connection", (socket) => {
+  socket.emit("PING", "Socket.IO is working");
+  console.log("Socket.IO connected:", socket.id);
+});
 
 const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+server.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});

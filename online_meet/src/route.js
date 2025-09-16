@@ -1,13 +1,13 @@
-// import express from "express";
-// import * as MeetingController from "./meetings/meeting.controller.js";
-// import authMiddleware from "./auth/auth.middleware.js";
-// import * as ChatController from "./chat/chat.controller.js";
+// src/routes.js
+import express from "express";
+import meetingRoutes from "./meetings/meeting.route.js";
+import authRoutes from "./auth/auth.controller.js";
+import userRoutes from "./users/user.controller.js";
 
-// const router = express.Router();
+const router = express.Router();
 
-// router.post("/meetings", authMiddleware, MeetingController.createMeeting);
-// router.get("/meetings/:meetingId/join", authMiddleware, MeetingController.joinMeeting);
-// router.post("/meetings/:meetingId/chat", authMiddleware, ChatController.postMessage);
-// router.get("/meetings/:meetingId/chat", authMiddleware, ChatController.getChatHistory);
+router.use("/meetings", meetingRoutes);
+router.use("/auth", authRoutes);
+router.use("/users", userRoutes);
 
-// export default router;
+export default router;
