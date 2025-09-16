@@ -1,6 +1,8 @@
 import supabase from '../../config/db.js';
 import { getUserById, updateUserProfile } from '../services/profile.service.js';
-import { profileUpdateSchema } from '../validators/profile.validator.js';
+import { profileUpdateSchema, profileCompletionSchema } from '../validators/profile.validator.js';
+
+const otpStore = {}; // Temporary in-memory store for OTPs
 
 // 📄 GET /api/profile
 export const getProfile = async (req, res) => {
@@ -10,23 +12,57 @@ export const getProfile = async (req, res) => {
       name: user.name,
       email: user.email,
       phoneNumber: user.phoneNumber || '',
-      profilePic: user.profilePic || ''
+      currentAddress: user.currentAddress || '',
+      permanentAddress: user.permanentAddress || '',
+      photoIdUrl: user.photoIdUrl || '',
+      profilePic: user.profilePic || '',
+      milestonePic: user.milestonePic || '',
+      profileCompleted: user.profileCompleted || false,
+      phoneVerified: user.phoneVerified || false
     });
   } catch (err) {
     res.status(500).json({ message: 'Failed to fetch profile' });
   }
 };
 
-// ✏️ PUT /api/profile
-export const updateProfile = async (req, res) => {
-  const { error } = profileUpdateSchema.validate(req.body);
-  if (error) {
-    return res.status(400).json({ message: error.details[0].message });
+// 🧩 POST /api/profile/complete
+export const completeProfile = async (req, res) => {
+  const { error } = profileCompletionSchema.validate(req.body);
+  if (error) return res.status(400).json({ message: error.details[0].message });
+
+  const { phoneNumber, currentAddress, permanentAddress, photoIdUrl, profilePic } = req.body;
+  const userId = req.user.id;
+
+  const existing = await getUserById(userId);
+  if (existing.profileCompleted) {
+    return res.status(400).json({ message: 'Profile already completed' });
   }
 
+  await updateUserProfile(userId, {
+    phoneNumber,
+    currentAddress,
+    permanentAddress,
+    photoIdUrl,
+    profilePic,
+    profileCompleted: true
+  });
+
+  res.json({ message: 'Profile completed successfully' });
+};
+
+// ✏️ PATCH /api/profile/edit
+export const updateProfile = async (req, res) => {
+  const { error } = profileUpdateSchema.validate(req.body);
+  if (error) return res.status(400).json({ message: error.details[0].message });
+
+  const { phoneNumber, currentAddress, milestonePic } = req.body;
+  const updates = {};
+  if (phoneNumber) updates.phoneNumber = phoneNumber;
+  if (currentAddress) updates.currentAddress = currentAddress;
+  if (milestonePic) updates.milestonePic = milestonePic;
+
   try {
-    const { phoneNumber, profilePic } = req.body;
-    const updatedUser = await updateUserProfile(req.user.id, { phoneNumber, profilePic });
+    const updatedUser = await updateUserProfile(req.user.id, updates);
     res.json({ message: 'Profile updated', user: updatedUser });
   } catch (err) {
     res.status(500).json({ message: 'Failed to update profile' });
@@ -38,11 +74,11 @@ export const uploadProfilePic = async (req, res) => {
   const file = req.file;
   const userId = req.user.id;
 
-  if (!file) {
-    return res.status(400).json({ message: 'No file uploaded' });
+  if (!file || !['image/jpeg', 'image/png'].includes(file.mimetype) || file.size > 2 * 1024 * 1024) {
+    return res.status(400).json({ message: 'Invalid file. Must be JPG/PNG and under 2MB.' });
   }
 
-  const filePath = `user-${userId}/${Date.now()}-${file.originalname}`;
+  const filePath = `user-${userId}/profile-${Date.now()}-${file.originalname}`;
 
   try {
     const { error: uploadError } = await supabase.storage
@@ -61,11 +97,69 @@ export const uploadProfilePic = async (req, res) => {
       .getPublicUrl(filePath);
 
     const profilePicUrl = publicUrlData.publicUrl;
-
     const updatedUser = await updateUserProfile(userId, { profilePic: profilePicUrl });
 
     res.json({ message: 'Profile picture updated', profilePic: profilePicUrl, user: updatedUser });
   } catch (err) {
     res.status(500).json({ message: 'Unexpected error during upload', error: err.message });
   }
+};
+
+// 🏅 PUT /api/profile/upload-milestone
+export const uploadMilestonePic = async (req, res) => {
+  const file = req.file;
+  const userId = req.user.id;
+
+  if (!file || !['image/jpeg', 'image/png'].includes(file.mimetype) || file.size > 2 * 1024 * 1024) {
+    return res.status(400).json({ message: 'Invalid file. Must be JPG/PNG and under 2MB.' });
+  }
+
+  const filePath = `user-${userId}/milestone-${Date.now()}-${file.originalname}`;
+
+  try {
+    const { error: uploadError } = await supabase.storage
+      .from('profile-pics')
+      .upload(filePath, file.buffer, {
+        contentType: file.mimetype,
+        upsert: true
+      });
+
+    if (uploadError) {
+      return res.status(500).json({ message: 'Upload failed', error: uploadError.message });
+    }
+
+    const { data: publicUrlData } = supabase.storage
+      .from('profile-pics')
+      .getPublicUrl(filePath);
+
+    const milestonePicUrl = publicUrlData.publicUrl;
+    const updatedUser = await updateUserProfile(userId, { milestonePic: milestonePicUrl });
+
+    res.json({ message: 'Milestone photo uploaded', milestonePic: milestonePicUrl, user: updatedUser });
+  } catch (err) {
+    res.status(500).json({ message: 'Unexpected error during upload', error: err.message });
+  }
+};
+
+// 📲 POST /api/profile/send-otp
+export const sendOtp = async (req, res) => {
+  const { phoneNumber } = req.body;
+  const otp = Math.floor(100000 + Math.random() * 900000);
+  otpStore[phoneNumber] = otp;
+
+  console.log(`OTP for ${phoneNumber}: ${otp}`);
+  res.json({ message: 'OTP sent' });
+};
+
+// 📲 POST /api/profile/verify-otp
+export const verifyOtp = async (req, res) => {
+  const { phoneNumber, otp } = req.body;
+  if (otpStore[phoneNumber] !== parseInt(otp)) {
+    return res.status(400).json({ message: 'Invalid OTP' });
+  }
+
+  await updateUserProfile(req.user.id, { phoneVerified: true });
+  delete otpStore[phoneNumber];
+
+  res.json({ message: 'Phone verified' });
 };
