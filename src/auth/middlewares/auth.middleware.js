@@ -20,7 +20,8 @@ export const authenticateUser = (req, res, next) => {
     req.user = {
       id: decoded.id,
       email: decoded.email,
-      role: decoded.role
+      role: decoded.role,
+      name: decoded.name
     };
 
     next();
