@@ -6,7 +6,7 @@ import {
   updateProfile,
   uploadprofilepic,
   uploadMilestonePic,
-  uploadPhotoId ,
+  uploadPhotoId,
   sendOtp,
   verifyOtp
 } from '../controllers/profile.controller.js';
@@ -27,6 +27,16 @@ const upload = multer({
   }
 });
 
+// 🛡️ Safe upload wrapper to catch Multer errors
+const safeUpload = (fieldName) => (req, res, next) => {
+  upload.single(fieldName)(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ message: err.message });
+    }
+    next();
+  });
+};
+
 // 📄 GET full profile
 router.get('/', requireAuth, getProfile);
 
@@ -37,17 +47,18 @@ router.post('/complete', requireAuth, completeProfile);
 router.patch('/edit', requireAuth, updateProfile);
 
 // 🖼️ POST profile photo upload
-router.post('/upload-pic', requireAuth, upload.single('file'), uploadprofilepic);
+router.post('/upload-pic', requireAuth, safeUpload('file'), uploadprofilepic);
 
 // 🏅 POST milestone photo upload
-router.post('/upload-milestone', requireAuth, upload.single('file'), uploadMilestonePic);
+router.post('/upload-milestone', requireAuth, safeUpload('file'), uploadMilestonePic);
+
+// 🆔 POST photo ID upload
+router.post('/upload-photo-id', requireAuth, safeUpload('file'), uploadPhotoId);
 
 // 📲 POST send OTP
 router.post('/send-otp', requireAuth, sendOtp);
 
 // 📲 POST verify OTP
 router.post('/verify-otp', requireAuth, verifyOtp);
-
-router.post('/upload-photo-id', requireAuth, upload.single('file'), uploadPhotoId);
 
 export default router;
