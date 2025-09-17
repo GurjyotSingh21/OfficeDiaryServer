@@ -144,12 +144,17 @@ export const uploadMilestonePic = async (req, res) => {
 // 📲 POST /api/profile/send-otp
 export const sendOtp = async (req, res) => {
   const { phoneNumber } = req.body;
+
   const otp = Math.floor(100000 + Math.random() * 900000);
   otpStore[phoneNumber] = otp;
 
-  console.log(`OTP for ${phoneNumber}: ${otp}`);
-  res.json({ message: 'OTP sent' });
+  // ✅ Return OTP in response for frontend testing
+  res.json({
+    message: 'OTP sent successfully',
+    otp: otp.toString() // expose for testing
+  });
 };
+
 
 // 📲 POST /api/profile/verify-otp
 export const verifyOtp = async (req, res) => {
