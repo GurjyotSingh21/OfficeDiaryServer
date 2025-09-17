@@ -13,8 +13,8 @@ export const updateUserProfile = async (userId, updates) => {
     'phoneVerified',
     'currentAddress',
     'permanentAddress',
-    'photoIdUrl',
-    'profilePic',
+    'photoidurl',
+    'profilepic',
     'milestonePic',
     'profileCompleted'
   ];

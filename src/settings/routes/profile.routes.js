@@ -4,8 +4,9 @@ import {
   getProfile,
   completeProfile,
   updateProfile,
-  uploadProfilePic,
+  uploadprofilepic,
   uploadMilestonePic,
+  uploadPhotoId ,
   sendOtp,
   verifyOtp
 } from '../controllers/profile.controller.js';
@@ -35,16 +36,18 @@ router.post('/complete', requireAuth, completeProfile);
 // ✏️ PATCH limited profile edit
 router.patch('/edit', requireAuth, updateProfile);
 
-// 🖼️ PUT profile photo upload
-router.put('/upload-pic', requireAuth, upload.single('file'), uploadProfilePic);
+// 🖼️ POST profile photo upload
+router.post('/upload-pic', requireAuth, upload.single('file'), uploadprofilepic);
 
-// 🏅 PUT milestone photo upload
-router.put('/upload-milestone', requireAuth, upload.single('file'), uploadMilestonePic);
+// 🏅 POST milestone photo upload
+router.post('/upload-milestone', requireAuth, upload.single('file'), uploadMilestonePic);
 
 // 📲 POST send OTP
 router.post('/send-otp', requireAuth, sendOtp);
 
 // 📲 POST verify OTP
 router.post('/verify-otp', requireAuth, verifyOtp);
+
+router.post('/upload-photo-id', requireAuth, upload.single('file'), uploadPhotoId);
 
 export default router;

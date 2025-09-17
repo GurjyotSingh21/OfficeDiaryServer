@@ -14,8 +14,8 @@ export const getProfile = async (req, res) => {
       phoneNumber: user.phoneNumber || '',
       currentAddress: user.currentAddress || '',
       permanentAddress: user.permanentAddress || '',
-      photoIdUrl: user.photoIdUrl || '',
-      profilePic: user.profilePic || '',
+      photoidurl: user.photoidurl || '',
+      profilepic: user.profilepic || '',
       milestonePic: user.milestonePic || '',
       profileCompleted: user.profileCompleted || false,
       phoneVerified: user.phoneVerified || false
@@ -30,7 +30,7 @@ export const completeProfile = async (req, res) => {
   const { error } = profileCompletionSchema.validate(req.body);
   if (error) return res.status(400).json({ message: error.details[0].message });
 
-  const { phoneNumber, currentAddress, permanentAddress, photoIdUrl, profilePic } = req.body;
+  const { phoneNumber, currentAddress, permanentAddress, photoidurl, profilepic } = req.body;
   const userId = req.user.id;
 
   const existing = await getUserById(userId);
@@ -42,8 +42,8 @@ export const completeProfile = async (req, res) => {
     phoneNumber,
     currentAddress,
     permanentAddress,
-    photoIdUrl,
-    profilePic,
+    photoidurl,
+    profilepic,
     profileCompleted: true
   });
 
@@ -70,7 +70,7 @@ export const updateProfile = async (req, res) => {
 };
 
 // 🖼️ PUT /api/profile/upload-pic
-export const uploadProfilePic = async (req, res) => {
+export const uploadprofilepic = async (req, res) => {
   const file = req.file;
   const userId = req.user.id;
 
@@ -96,10 +96,10 @@ export const uploadProfilePic = async (req, res) => {
       .from('profile-pics')
       .getPublicUrl(filePath);
 
-    const profilePicUrl = publicUrlData.publicUrl;
-    const updatedUser = await updateUserProfile(userId, { profilepic: profilePicUrl });
+    const profilepicUrl = publicUrlData.publicUrl;
+    const updatedUser = await updateUserProfile(userId, { profilepic: profilepicUrl });
 
-    res.json({ message: 'Profile picture updated', profilepic: profilePicUrl, user: updatedUser });
+    res.json({ message: 'Profile picture updated', profilepic: profilepicUrl, user: updatedUser });
   } catch (err) {
     res.status(500).json({ message: 'Unexpected error during upload', error: err.message });
   }
@@ -138,6 +138,63 @@ export const uploadMilestonePic = async (req, res) => {
     res.json({ message: 'Milestone photo uploaded', milestonePic: milestonePicUrl, user: updatedUser });
   } catch (err) {
     res.status(500).json({ message: 'Unexpected error during upload', error: err.message });
+  }
+};
+
+export const uploadPhotoId = async (req, res) => {
+  const file = req.file;
+  const userId = req.user.id;
+
+  // Validate file type and size
+  if (
+    !file ||
+    !['image/jpeg', 'image/png'].includes(file.mimetype) ||
+    file.size > 2 * 1024 * 1024
+  ) {
+    return res.status(400).json({
+      message: 'Invalid file. Must be JPG/PNG and under 2MB.'
+    });
+  }
+
+  // Generate unique file path
+  const filePath = `user-${userId}/photo-id-${Date.now()}-${file.originalname}`;
+
+  try {
+    // Upload to Supabase Storage
+    const { error: uploadError } = await supabase.storage
+      .from('profile-pics') // or use a separate bucket like 'photo-ids'
+      .upload(filePath, file.buffer, {
+        contentType: file.mimetype,
+        upsert: true
+      });
+
+    if (uploadError) {
+      return res.status(500).json({
+        message: 'Upload failed',
+        error: uploadError.message
+      });
+    }
+
+    // Get public URL
+    const { data: publicUrlData } = supabase.storage
+      .from('profile-pics')
+      .getPublicUrl(filePath);
+
+    const photoidurl = publicUrlData.publicUrl;
+
+    // Update user profile with correct DB column name
+    const updatedUser = await updateUserProfile(userId, { photoidurl });
+
+    res.json({
+      message: 'Photo ID uploaded',
+      photoidurl,
+      user: updatedUser
+    });
+  } catch (err) {
+    res.status(500).json({
+      message: 'Unexpected error during upload',
+      error: err.message
+    });
   }
 };
 
