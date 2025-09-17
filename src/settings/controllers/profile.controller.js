@@ -97,9 +97,9 @@ export const uploadProfilePic = async (req, res) => {
       .getPublicUrl(filePath);
 
     const profilePicUrl = publicUrlData.publicUrl;
-    const updatedUser = await updateUserProfile(userId, { profilePic: profilePicUrl });
+    const updatedUser = await updateUserProfile(userId, { profilepic: profilePicUrl });
 
-    res.json({ message: 'Profile picture updated', profilePic: profilePicUrl, user: updatedUser });
+    res.json({ message: 'Profile picture updated', profilepic: profilePicUrl, user: updatedUser });
   } catch (err) {
     res.status(500).json({ message: 'Unexpected error during upload', error: err.message });
   }
