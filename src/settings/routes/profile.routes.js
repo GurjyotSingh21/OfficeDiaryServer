@@ -16,16 +16,16 @@ const router = express.Router();
 
 // 🖼️ Multer config: 2MB limit, JPG/PNG only
 const upload = multer({
-  limits: { fileSize: 2 * 1024 * 1024 }, // 2MB
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
   fileFilter: (req, file, cb) => {
-    const allowedTypes = ['image/jpeg', 'image/png'];
-    if (allowedTypes.includes(file.mimetype)) {
-      cb(null, true);
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true); // allow all image types: jpeg, png, webp, gif, heic, etc.
     } else {
-      cb(new Error('Only JPG and PNG images are allowed'));
+      cb(new Error('Only image files are allowed'));
     }
   }
 });
+
 
 // 🛡️ Safe upload wrapper to catch Multer errors
 const safeUpload = (fieldName) => (req, res, next) => {
