@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-import app from "./app.js";  // ✅ Import app.js, yahi pe routes mounted hain
+import app from "./app.js";  
 import attendanceRoutes from './attendance/routes/attendance.routes.js';
 import taskRoutes from './tasks/routes/task.routes.js';
 import settingsRoutes from './settings/routes/settings.routes.js';
