@@ -14,8 +14,8 @@ export const getProfile = async (req, res) => {
       phoneNumber: user.phoneNumber || '',
       currentAddress: user.currentAddress || '',
       permanentAddress: user.permanentAddress || '',
-      photoidurl: user.photoidurl || '',
-      profilepic: user.profilepic || '',
+      // photoidurl: user.photoidurl || '',
+      // profilepic: user.profilepic || '',
       milestonePic: user.milestonePic || '',
       profileCompleted: user.profileCompleted || false,
       phoneVerified: user.phoneVerified || false
@@ -42,8 +42,8 @@ export const completeProfile = async (req, res) => {
     phoneNumber,
     currentAddress,
     permanentAddress,
-    photoidurl,
-    profilepic,
+    // photoidurl,
+    // profilepic,
     profileCompleted: true
   });
 
@@ -70,47 +70,47 @@ export const updateProfile = async (req, res) => {
 };
 
 // 🖼️ PUT /api/profile/upload-pic
-export const uploadprofilepic = async (req, res) => {
-  const file = req.file;
-  const userId = req.user.id;
+// export const uploadprofilepic = async (req, res) => {
+//   const file = req.file;
+//   const userId = req.user.id;
 
-  if (!file || !['image/jpeg', 'image/png'].includes(file.mimetype) || file.size > 2 * 1024 * 1024) {
-    return res.status(400).json({ message: 'Invalid file. Must be JPG/PNG and under 2MB.' });
-  }
+//   if (!file || !['image/jpeg', 'image/png'].includes(file.mimetype) || file.size > 10 * 1024 * 1024) {
+//     return res.status(400).json({ message: 'Invalid file. Must be JPG/PNG and under 2MB.' });
+//   }
 
-  const filePath = `user-${userId}/profile-${Date.now()}-${file.originalname}`;
+//   const filePath = `user-${userId}/profile-${Date.now()}-${file.originalname}`;
 
-  try {
-    const { error: uploadError } = await supabase.storage
-      .from('profile-pics')
-      .upload(filePath, file.buffer, {
-        contentType: file.mimetype,
-        upsert: true
-      });
+//   try {
+//     const { error: uploadError } = await supabase.storage
+//       .from('profile-pics')
+//       .upload(filePath, file.buffer, {
+//         contentType: file.mimetype,
+//         upsert: true
+//       });
 
-    if (uploadError) {
-      return res.status(500).json({ message: 'Upload failed', error: uploadError.message });
-    }
+//     if (uploadError) {
+//       return res.status(500).json({ message: 'Upload failed', error: uploadError.message });
+//     }
 
-    const { data: publicUrlData } = supabase.storage
-      .from('profile-pics')
-      .getPublicUrl(filePath);
+//     const { data: publicUrlData } = supabase.storage
+//       .from('profile-pics')
+//       .getPublicUrl(filePath);
 
-    const profilepicUrl = publicUrlData.publicUrl;
-    const updatedUser = await updateUserProfile(userId, { profilepic: profilepicUrl });
+//     const profilepicUrl = publicUrlData.publicUrl;
+//     const updatedUser = await updateUserProfile(userId, { profilepic: profilepicUrl });
 
-    res.json({ message: 'Profile picture updated', profilepic: profilepicUrl, user: updatedUser });
-  } catch (err) {
-    res.status(500).json({ message: 'Unexpected error during upload', error: err.message });
-  }
-};
+//     res.json({ message: 'Profile picture updated', profilepic: profilepicUrl, user: updatedUser });
+//   } catch (err) {
+//     res.status(500).json({ message: 'Unexpected error during upload', error: err.message });
+//   }
+// };
 
 // 🏅 PUT /api/profile/upload-milestone
 export const uploadMilestonePic = async (req, res) => {
   const file = req.file;
   const userId = req.user.id;
 
-  if (!file || !['image/jpeg', 'image/png'].includes(file.mimetype) || file.size > 2 * 1024 * 1024) {
+  if (!file || !['image/jpeg', 'image/png'].includes(file.mimetype) || file.size > 10 * 1024 * 1024) {
     return res.status(400).json({ message: 'Invalid file. Must be JPG/PNG and under 2MB.' });
   }
 
@@ -141,62 +141,62 @@ export const uploadMilestonePic = async (req, res) => {
   }
 };
 
-export const uploadPhotoId = async (req, res) => {
-  const file = req.file;
-  const userId = req.user.id;
+// export const uploadPhotoId = async (req, res) => {
+//   const file = req.file;
+//   const userId = req.user.id;
 
-  // Validate file type and size
-  if (
-    !file ||
-    !['image/jpeg', 'image/png'].includes(file.mimetype) ||
-    file.size > 2 * 1024 * 1024
-  ) {
-    return res.status(400).json({
-      message: 'Invalid file. Must be JPG/PNG and under 2MB.'
-    });
-  }
+//   // Validate file type and size
+//   if (
+//     !file ||
+//     !['image/jpeg', 'image/png'].includes(file.mimetype) ||
+//     file.size > 2 * 1024 * 1024
+//   ) {
+//     return res.status(400).json({
+//       message: 'Invalid file. Must be JPG/PNG and under 2MB.'
+//     });
+//   }
 
-  // Generate unique file path
-  const filePath = `user-${userId}/photo-id-${Date.now()}-${file.originalname}`;
+//   // Generate unique file path
+//   const filePath = `user-${userId}/photo-id-${Date.now()}-${file.originalname}`;
 
-  try {
-    // Upload to Supabase Storage
-    const { error: uploadError } = await supabase.storage
-      .from('profile-pics') // or use a separate bucket like 'photo-ids'
-      .upload(filePath, file.buffer, {
-        contentType: file.mimetype,
-        upsert: true
-      });
+//   try {
+//     // Upload to Supabase Storage
+//     const { error: uploadError } = await supabase.storage
+//       .from('profile-pics') // or use a separate bucket like 'photo-ids'
+//       .upload(filePath, file.buffer, {
+//         contentType: file.mimetype,
+//         upsert: true
+//       });
 
-    if (uploadError) {
-      return res.status(500).json({
-        message: 'Upload failed',
-        error: uploadError.message
-      });
-    }
+//     if (uploadError) {
+//       return res.status(500).json({
+//         message: 'Upload failed',
+//         error: uploadError.message
+//       });
+//     }
 
-    // Get public URL
-    const { data: publicUrlData } = supabase.storage
-      .from('profile-pics')
-      .getPublicUrl(filePath);
+//     // Get public URL
+//     const { data: publicUrlData } = supabase.storage
+//       .from('profile-pics')
+//       .getPublicUrl(filePath);
 
-    const photoidurl = publicUrlData.publicUrl;
+//     const photoidurl = publicUrlData.publicUrl;
 
-    // Update user profile with correct DB column name
-    const updatedUser = await updateUserProfile(userId, { photoidurl });
+//     // Update user profile with correct DB column name
+//     const updatedUser = await updateUserProfile(userId, { photoidurl });
 
-    res.json({
-      message: 'Photo ID uploaded',
-      photoidurl,
-      user: updatedUser
-    });
-  } catch (err) {
-    res.status(500).json({
-      message: 'Unexpected error during upload',
-      error: err.message
-    });
-  }
-};
+//     res.json({
+//       message: 'Photo ID uploaded',
+//       photoidurl,
+//       user: updatedUser
+//     });
+//   } catch (err) {
+//     res.status(500).json({
+//       message: 'Unexpected error during upload',
+//       error: err.message
+//     });
+//   }
+// };
 
 // 📲 POST /api/profile/send-otp
 export const sendOtp = async (req, res) => {
