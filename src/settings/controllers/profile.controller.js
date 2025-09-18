@@ -5,25 +5,48 @@ import { profileUpdateSchema, profileCompletionSchema } from '../validators/prof
 const otpStore = {}; // Temporary in-memory store for OTPs
 
 // 📄 GET /api/profile
+// export const getProfile = async (req, res) => {
+//   try {
+//     const user = await getUserById(req.user.id);
+//     res.json({
+//       name: user.name,
+//       email: user.email,
+//       phoneNumber: user.phoneNumber || '',
+//       currentAddress: user.currentAddress || '',
+//       permanentAddress: user.permanentAddress || '',
+//       // photoidurl: user.photoidurl || '',
+//       // profilepic: user.profilepic || '',
+//       milestonePic: user.milestonePic || '',
+//       profileCompleted: user.profileCompleted || false,
+//       phoneVerified: user.phoneVerified || false
+//     });
+//   } catch (err) {
+//     res.status(500).json({ message: 'Failed to fetch profile' });
+//   }
+// };
 export const getProfile = async (req, res) => {
   try {
     const user = await getUserById(req.user.id);
+
+    console.log('Fetched user:', user); // 🔍 Debug log
+
     res.json({
       name: user.name,
       email: user.email,
       phoneNumber: user.phoneNumber || '',
       currentAddress: user.currentAddress || '',
       permanentAddress: user.permanentAddress || '',
-      // photoidurl: user.photoidurl || '',
-      // profilepic: user.profilepic || '',
       milestonePic: user.milestonePic || '',
       profileCompleted: user.profileCompleted || false,
       phoneVerified: user.phoneVerified || false
     });
   } catch (err) {
+    console.error('Profile fetch error:', err.message);
     res.status(500).json({ message: 'Failed to fetch profile' });
   }
 };
+
+
 
 // 🧩 POST /api/profile/complete
 export const completeProfile = async (req, res) => {

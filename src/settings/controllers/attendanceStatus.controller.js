@@ -8,6 +8,7 @@ export const getClockedInEmployees = async (req, res) => {
         u.id,
         u.name,
         u.role,
+        a.check_in AS clockInTime,
         CASE 
           WHEN a.check_in::time > '10:05:00' THEN 'late'
           ELSE 'on_time'
@@ -27,6 +28,7 @@ export const getClockedInEmployees = async (req, res) => {
 };
 
 
+
 // 🔴 Clocked Out
 export const getClockedOutEmployees = async (req, res) => {
   try {
@@ -34,7 +36,9 @@ export const getClockedOutEmployees = async (req, res) => {
       SELECT 
         u.id,
         u.name,
-        u.role
+        u.role,
+        a.check_in AS clockInTime,
+        a.check_out AS clockOutTime
       FROM users u
       JOIN attendance a ON u.id = a.user_id
       WHERE DATE(a.check_in) = CURRENT_DATE
@@ -48,6 +52,7 @@ export const getClockedOutEmployees = async (req, res) => {
     res.status(500).json({ success: false, message: 'Error fetching clocked-out employees' });
   }
 };
+
 
 
 export const getNotClockedInEmployees = async (req, res) => {
