@@ -12,8 +12,9 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 
 const formatIST = (timestamp) => {
-  return timestamp ? dayjs.utc(timestamp).tz('Asia/Kolkata').format('YYYY-MM-DD HH:mm:ss') : null;
+  return dayjs.utc(timestamp).tz('Asia/Kolkata').format('YYYY-MM-DD HH:mm:ss');
 };
+
 
 // 🕒 POST /api/attendance/check-in
 export const checkIn = async (req, res) => {
