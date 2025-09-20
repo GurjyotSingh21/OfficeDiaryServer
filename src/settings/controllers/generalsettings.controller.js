@@ -11,10 +11,10 @@ export const deleteEmployee = async (req, res) => {
     await db.query(`DELETE FROM attendance WHERE user_id = $1`, [userId]);
     await db.query(`DELETE FROM breaks WHERE user_id = $1`, [userId]);
     await db.query(`DELETE FROM leave_management WHERE user_id = $1`, [userId]);
-    await db.query(`DELETE FROM progress_reports WHERE user_id = $1`, [userId]);
-    await db.query(`DELETE FROM projects WHERE user_id = $1`, [userId]);
-    await db.query(`DELETE FROM tasks WHERE user_id = $1`, [userId]);
-    await db.query(`DELETE FROM extracurriculars WHERE user_id = $1`, [userId]);
+    //await db.query(`DELETE FROM progress_reports WHERE user_id = $1`, [userId]);
+    //await db.query(`DELETE FROM projects WHERE user_id = $1`, [userId]);
+    //await db.query(`DELETE FROM tasks WHERE user_id = $1`, [userId]);
+    //await db.query(`DELETE FROM extracurriculars WHERE user_id = $1`, [userId]);
 
     await db.query(`DELETE FROM users WHERE id = $1`, [userId]);
 
