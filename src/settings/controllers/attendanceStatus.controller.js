@@ -1,4 +1,14 @@
 import db from '../../config/db.js';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc.js';
+import timezone from 'dayjs/plugin/timezone.js';
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+const formatIST = (timestamp) => {
+  return timestamp ? dayjs(timestamp).format('YYYY-MM-DD HH:mm:ss') : null;
+};
 
 // 🟢 Clocked In
 export const getClockedInEmployees = async (req, res) => {
@@ -8,7 +18,7 @@ export const getClockedInEmployees = async (req, res) => {
         u.id,
         u.name,
         u.role,
-        (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockInTime,
+        (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockintime,
         CASE 
           WHEN a.check_in::time > '10:05:00' THEN 'late'
           ELSE 'on_time'
@@ -20,13 +30,18 @@ export const getClockedInEmployees = async (req, res) => {
         AND u.role != 'admin';
     `);
 
-    res.json({ success: true, data: result.rows });
+    res.json({
+      success: true,
+      data: result.rows.map(row => ({
+        ...row,
+        clockInTime: formatIST(row.clockintime)
+      }))
+    });
   } catch (err) {
     console.error('Clocked-in fetch error:', err.message);
     res.status(500).json({ success: false, message: 'Error fetching clocked-in employees' });
   }
 };
-
 
 // 🔴 Clocked Out
 export const getClockedOutEmployees = async (req, res) => {
@@ -36,8 +51,8 @@ export const getClockedOutEmployees = async (req, res) => {
         u.id,
         u.name,
         u.role,
-        (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockInTime,
-        (a.check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockOutTime,
+        (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockintime,
+        (a.check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockouttime,
         CASE 
           WHEN (a.check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::time < '17:55:00' THEN 'early clockout'
           WHEN (a.check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::time > '18:30:00' THEN 'late clockout'
@@ -50,16 +65,21 @@ export const getClockedOutEmployees = async (req, res) => {
         AND u.role != 'admin';
     `);
 
-    res.json({ success: true, data: result.rows });
+    res.json({
+      success: true,
+      data: result.rows.map(row => ({
+        ...row,
+        clockInTime: formatIST(row.clockintime),
+        clockOutTime: formatIST(row.clockouttime)
+      }))
+    });
   } catch (err) {
     console.error('Clocked-out fetch error:', err.message);
     res.status(500).json({ success: false, message: 'Error fetching clocked-out employees' });
   }
 };
 
-
-
-
+// 🚫 Not Clocked In
 export const getNotClockedInEmployees = async (req, res) => {
   try {
     const result = await db.query(`
@@ -80,3 +100,4 @@ export const getNotClockedInEmployees = async (req, res) => {
     res.status(500).json({ success: false, message: 'Error fetching not clocked-in employees' });
   }
 };
+

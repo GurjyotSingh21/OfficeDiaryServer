@@ -101,21 +101,29 @@ export const getBreakHistory = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch break history' });
   }
 };
+// 🧠 Admin: Break Usage > 0 Minutes
 export const getAllBreakUsageToday = async (req, res) => {
   try {
     const result = await db.query(`
       SELECT 
-        u.id, u.name, u.role,
-        COALESCE(SUM(EXTRACT(EPOCH FROM b.break_end - b.break_start)), 0) AS total_seconds
+        u.id,
+        u.name,
+        u.role,
+        SUM(EXTRACT(EPOCH FROM (b.end_time - b.start_time)) / 60) AS totalBreakMinutes
       FROM users u
-      LEFT JOIN breaks b ON u.id = b.user_id AND b.created_at = CURRENT_DATE
-      GROUP BY u.id
-      ORDER BY total_seconds DESC
+      JOIN breaks b ON u.id = b.user_id
+      WHERE DATE(b.start_time) = CURRENT_DATE
+        AND b.end_time IS NOT NULL
+        AND u.role != 'admin'
+      GROUP BY u.id, u.name, u.role
+      HAVING SUM(EXTRACT(EPOCH FROM (b.end_time - b.start_time)) / 60) > 0;
     `);
 
-    res.json({ success: true, usage: result.rows });
+    res.json({ success: true, data: result.rows });
   } catch (err) {
-    console.error('Admin break usage error:', err.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch break usage' });
+    console.error('Break usage fetch error:', err.message);
+    res.status(500).json({ success: false, message: 'Error fetching break usage' });
   }
 };
+
+
