@@ -4,12 +4,10 @@ import attendanceRoutes from './attendance/routes/attendance.routes.js';
 import taskRoutes from './tasks/routes/task.routes.js';
 import settingsRoutes from './settings/routes/settings.routes.js';
 import userRoutes from './users/routes/user.routes.js';
-import express from 'express';
+//import express from 'express';
 import authRoutes from './auth/routes/auth.routes.js';
 import swaggerUi from 'swagger-ui-express';
 import YAML from 'yamljs';
-
-
 
 dotenv.config();
 

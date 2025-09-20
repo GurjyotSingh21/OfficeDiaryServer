@@ -86,7 +86,7 @@ export const uploadprofilepic = async (req, res) => {
 
   if (
     !file ||
-    !["image/jpeg", "image/png"].includes(file.mimetype) ||
+    !file.mimetype.startsWith("image/") ||
     file.size > 2 * 1024 * 1024
   ) {
     return res
@@ -98,7 +98,7 @@ export const uploadprofilepic = async (req, res) => {
 
   try {
     const { error: uploadError } = await supabase.storage
-      .from("profile-pics")
+      .from('profile-pics')
       .upload(filePath, file.buffer, {
         contentType: file.mimetype,
         upsert: true,
@@ -111,7 +111,7 @@ export const uploadprofilepic = async (req, res) => {
     }
 
     const { data: publicUrlData } = supabase.storage
-      .from("profile-pics")
+      .from('profile-pics')
       .getPublicUrl(filePath);
 
     const profilepicUrl = publicUrlData.publicUrl;
@@ -139,7 +139,7 @@ export const uploadMilestonePic = async (req, res) => {
   if (
     !file ||
     !file.mimetype.startsWith("image/") ||
-    file.size > 10 * 1024 * 1024
+    file.size > 2 * 1024 * 1024
   ) {
     return res
       .status(400)
@@ -152,7 +152,7 @@ export const uploadMilestonePic = async (req, res) => {
 
   try {
     const { error: uploadError } = await supabase.storage
-      .from('demo')
+      .from('profile-pics')
       .upload(filePath, file.buffer, {
         contentType: file.mimetype,
         upsert: true,
@@ -164,7 +164,7 @@ export const uploadMilestonePic = async (req, res) => {
         .json({ message: "Upload failed", error: uploadError.message });
     }
     const { data: publicUrlData } = supabase.storage
-      .from('demo')
+      .from('profile-pics')
       .getPublicUrl(filePath);
 
     const milestonePicUrl = publicUrlData.publicUrl;
@@ -193,11 +193,11 @@ export const uploadPhotoId = async (req, res) => {
   // Validate file type and size
   if (
     !file ||
-    !["image/jpeg", "image/png"].includes(file.mimetype) ||
+    !file.mimetype.startsWith("image/") ||
     file.size > 2 * 1024 * 1024
   ) {
     return res.status(400).json({
-      message: "Invalid file. Must be JPG/PNG and under 2MB.",
+      message: "Invalid file. Must be JPG/PNG and under 10MB.",
     });
   }
 
@@ -207,7 +207,7 @@ export const uploadPhotoId = async (req, res) => {
   try {
     // Upload to Supabase Storage
     const { error: uploadError } = await supabase.storage
-      .from("profile-pics")
+      .from('profile-pics')
       .upload(filePath, file.buffer, {
         contentType: file.mimetype,
         upsert: true,
@@ -222,7 +222,7 @@ export const uploadPhotoId = async (req, res) => {
 
     // Get public URL
     const { data: publicUrlData } = supabase.storage
-      .from("profile-pics")
+      .from('profile-pics')
       .getPublicUrl(filePath);
 
     const photoidurl = publicUrlData.publicUrl;

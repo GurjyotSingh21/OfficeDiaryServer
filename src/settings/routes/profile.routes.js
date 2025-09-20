@@ -11,12 +11,13 @@ import {
   verifyOtp
 } from '../controllers/profile.controller.js';
 import { requireAuth } from '../../auth/middlewares/auth.middleware.js';
+import compressImage from "../../utils/compressImage.js"
 
 const router = express.Router();
 
 //  Multer config: 2MB limit, JPG/PNG only
 const upload = multer({
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  limits: { fileSize: 2 * 1024 * 1024 }, 
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith('image/')) {
       cb(null, true); // allow all image types: jpeg, png, webp, gif, heic, etc.
@@ -25,7 +26,6 @@ const upload = multer({
     }
   }
 });
-
 
 // Safe upload wrapper to catch Multer errors
 const safeUpload = (fieldName) => (req, res, next) => {
@@ -47,14 +47,14 @@ router.post('/complete', requireAuth, completeProfile);
 router.patch('/edit', requireAuth, updateProfile);
 
 //  POST profile photo upload
-router.post('/upload-pic', requireAuth, safeUpload('file'), uploadprofilepic);
+router.post('/upload-pic', requireAuth, safeUpload('file'), compressImage, uploadprofilepic);
 
 //  POST milestone photo upload
-router.post('/upload-milestone', requireAuth,  safeUpload('file'), uploadMilestonePic);
+router.post('/upload-milestone', requireAuth,  safeUpload('file'), compressImage, uploadMilestonePic);
 
 
 //  POST photo ID upload
-router.post('/upload-photo-id', requireAuth, safeUpload('file'), uploadPhotoId);
+router.post('/upload-photo-id', requireAuth, safeUpload('file'), compressImage, uploadPhotoId);
 
 //  POST send OTP
 router.post('/send-otp', requireAuth, sendOtp);

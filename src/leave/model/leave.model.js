@@ -9,8 +9,8 @@ export const createLeave  = async (user_id, user_name, email_id, role, leave_typ
   return result.rows[0];
 }
 
-export const getLeaveById = async(id, user_id) => {
-  const result =  await pool.query(`SELECT * FROM leave_management WHERE id = $1 AND user_id = $2`, [id, user_id]
+export const getLeaveById = async(user_id, email_id) => {
+  const result =  await pool.query(`SELECT * FROM leave_management WHERE user_id = $1 AND email_id = $2`, [user_id, email_id]
   );
   return result.rows[0];
 }
@@ -21,17 +21,17 @@ export  const getAllLeaves = async () => {
 }
 
 
-export const updateLeaveStatus = async (status, id) => {
+export const updateLeaveStatus = async (status, user_id) => {
   const result = await pool.query(
-    `UPDATE leave_management SET status = $1 WHERE id = $2 RETURNING *`,
-    [status, id]
+    `UPDATE leave_management SET status = $1 WHERE user_id = $2 RETURNING *`,
+    [status, user_id]
   );
   return result.rows[0];
 };
 
 
-export const deleteLeave =  async (id, user_id) => {
-  const result = await pool.query(`DELETE FROM leave_management WHERE id = $1 AND user_id = $2`, [id, user_id]
+export const deleteLeave =  async (user_id) => {
+  const result = await pool.query(`DELETE FROM leave_management WHERE user_id = $1`, [user_id]
   );
   return result.rows[0];
 }

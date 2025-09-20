@@ -20,7 +20,7 @@ import { findUserByEmail, createUser } from '../models/user.model.js';
 
 const router = Router();
 
-// 🔍 Test DB connection with a simple query
+// Test DB connection with a simple query
 router.get('/ping-db', async (req, res) => {
   try {
     const user = await findUserByEmail('test@example.com');
@@ -30,7 +30,7 @@ router.get('/ping-db', async (req, res) => {
   }
 });
 
-// 🧪 Create a test user
+// Create a test user
 router.get('/create-test-user', async (req, res) => {
   try {
     const newUser = await createUser('Test User', 'test@example.com', 'hashed_password');

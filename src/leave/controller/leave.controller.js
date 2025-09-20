@@ -17,10 +17,9 @@ export const applyForLeave = async (req, res) => {
 // Get Leave By Id (Only the user who applied)
 export const getLeaveByIdController = async (req, res) => {
   try { 
-    const { id } = req.params;
-    const { user_id } = req.body; // Assuming user_id is sent in the body for authentication
-    const leave = await fetchedLeaveById(id, user_id
-    );
+    const  { user_id }  = req.params;
+    const  {email}  = req.query;
+    const leave = await fetchedLeaveById(user_id, email);
     res.status(200).json({ leave });
   } catch (error) {
     console.error('Error fetching leave by ID:', error);
@@ -43,8 +42,6 @@ export const getAllLeavesController = async (req, res) => {
 
 };
 
-
-
 // Update Leave Status (Admin/Manager/HR/Team Lead)
 export const updateLeaveStatusController = async (req, res) => {
   try {
@@ -61,9 +58,13 @@ export const updateLeaveStatusController = async (req, res) => {
 // Delete Leave (Only applied user or admin)  
 export const deleteLeaveController = async (req, res) => {
   try {
-    const { id } = req.params;
-    const { user_id, role } = req.body; 
-    const deletedLeave = await removeLeave(id, user_id, role);
+    const { user_id } = req.params;
+    const { role } = req.body;
+    
+    const deletedLeave = await removeLeave( user_id, role);
+    if (deletedLeave === 0) {
+    return res.status(404).json({ error: 'No leave records found for this user' });
+  }
     res.status(200).json({ message: 'Leave deleted successfully', deletedLeave });
   } catch (error) {
     console.error('Error deleting leave:', error);
