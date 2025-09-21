@@ -43,18 +43,34 @@ export const endBreak = async (req, res) => {
   const userId = req.user.id;
 
   try {
+    // End the break
     const result = await db.query(`
       UPDATE breaks
       SET break_end = NOW()
       WHERE user_id = $1 AND break_end IS NULL AND created_at = CURRENT_DATE
-      RETURNING *
+      RETURNING break_start, break_end
     `, [userId]);
 
     if (result.rowCount === 0) {
       return res.status(400).json({ success: false, message: 'No active break to end' });
     }
 
-    res.json({ success: true, message: 'Break ended', break: result.rows[0] });
+    const { break_start, break_end } = result.rows[0];
+    const durationMs = new Date(break_end) - new Date(break_start);
+    const durationMinutes = Math.floor(durationMs / 60000);
+
+    if (durationMinutes > 60) {
+      return res.status(400).json({
+        success: false,
+        message: `Break too long (${durationMinutes} min). Max allowed is 60 min.`
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Break ended',
+      durationMinutes
+    });
   } catch (err) {
     console.error('End break error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to end break' });
@@ -101,21 +117,30 @@ export const getBreakHistory = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch break history' });
   }
 };
+// 🧠 Admin: Break Usage > 0 Minutes
 export const getAllBreakUsageToday = async (req, res) => {
   try {
     const result = await db.query(`
       SELECT 
-        u.id, u.name, u.role,
-        COALESCE(SUM(EXTRACT(EPOCH FROM b.break_end - b.break_start)), 0) AS total_seconds
+        u.id,
+        u.name,
+        u.role,
+        ROUND(SUM(EXTRACT(EPOCH FROM (b.break_end - b.break_start)) / 60), 2) AS totalBreakMinutes
       FROM users u
-      LEFT JOIN breaks b ON u.id = b.user_id AND b.created_at = CURRENT_DATE
-      GROUP BY u.id
-      ORDER BY total_seconds DESC
+      JOIN breaks b ON u.id = b.user_id
+      WHERE DATE(b.break_start) = CURRENT_DATE
+        AND b.break_end IS NOT NULL
+        AND u.role != 'admin'
+      GROUP BY u.id, u.name, u.role
+      HAVING SUM(EXTRACT(EPOCH FROM (b.break_end - b.break_start)) / 60) > 0;
     `);
 
-    res.json({ success: true, usage: result.rows });
+    res.json({ success: true, data: result.rows });
   } catch (err) {
-    console.error('Admin break usage error:', err.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch break usage' });
+    console.error('Break usage fetch error:', err.message);
+    res.status(500).json({ success: false, message: 'Error fetching break usage' });
   }
 };
+
+
+

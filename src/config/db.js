@@ -9,7 +9,7 @@ const pool = new Pool({
   host: 'aws-1-ap-south-1.pooler.supabase.com',
   port: 5432,
   database: 'postgres',
-  pool_mode: 'session',   
+  pool_mode: 'session',
   ssl: { rejectUnauthorized: false },
   lookup: (hostname, options, callback) => {
     dns.lookup(hostname, { family: 4 }, callback); // 👈 Force IPv4
