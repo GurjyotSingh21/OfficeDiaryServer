@@ -10,12 +10,12 @@ export const authenticateUser = (req, res, next) => {
   }
 
   const token = authHeader.split(' ')[1];
-  console.log("🔐 Incoming token:", token);
-  console.log("🔐 JWT_SECRET:", process.env.JWT_SECRET);
+  console.log(" Incoming token:", token);
+  console.log(" JWT_SECRET:", process.env.JWT_SECRET);
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    console.log("✅ Decoded token:", decoded);
+    console.log(" Decoded token:", decoded);
 
     req.user = {
       id: decoded.id,
@@ -26,7 +26,7 @@ export const authenticateUser = (req, res, next) => {
 
     next();
   } catch (err) {
-    console.error("❌ JWT verification error:", err.message);
+    console.error(" JWT verification error:", err.message);
 
     const isExpired = err.name === 'TokenExpiredError';
     const message = isExpired
@@ -39,11 +39,10 @@ export const authenticateUser = (req, res, next) => {
 
 
 
-// ✅ Middleware to verify JWT and attach user to request
 export const requireAuth = (req, res, next) => {
   const header = req.headers.authorization || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
-  console.log("🔐 Token received:", token);
+  console.log(" Token received:", token);
 
   if (!token) {
     return res.status(401).json({ message: "Missing token" });
@@ -63,6 +62,7 @@ export const requireAuth = (req, res, next) => {
     });
   }
 };
+
 export const authenticateAdmin = (req, res, next) => {
   if (!req.user || req.user.role !== "admin") {
     return res.status(403).json({ message: "Access denied: Admins only" });
@@ -70,30 +70,28 @@ export const authenticateAdmin = (req, res, next) => {
   next();
 };
 
-//  Middleware to restrict access based on user roles
 // export const allowRoles =
 //   (roles = []) =>
 //   (req, res, next) => {
 //     const userRole = req.user?.role;
 
-// // ✅ Middleware to restrict access based on user roles
-// export const allowRoles = (roles = []) => (req, res, next) => {
-//   const userRole = req.user?.role;
+export const allowRoles = (roles = []) => (req, res, next) => {
+  const userRole = req.user?.role;
 
-//     // Optional: make role check case-insensitive
-//     const allowed = roles
-//       .map((r) => r.toLowerCase())
-//       .includes(userRole.toLowerCase());
+    // Optional: make role check case-insensitive
+    const allowed = roles
+      .map((r) => r.toLowerCase())
+      .includes(userRole.toLowerCase());
 
-//   // // Optional: make role check case-insensitive
-//   // const allowed = roles.map(r => r.toLowerCase()).includes(userRole.toLowerCase());
+  // // Optional: make role check case-insensitive
+  // const allowed = roles.map(r => r.toLowerCase()).includes(userRole.toLowerCase());
 
-//   if (!allowed) {
-//     return res.status(403).json({
-//       message: `Forbidden: role '${userRole}' not allowed`,
-//     });
-//   }
+  if (!allowed) {
+    return res.status(403).json({
+      message: `Forbidden: role '${userRole}' not allowed`,
+    });
+  }
 
-//   return next();
-// };
+  return next();
+};
 

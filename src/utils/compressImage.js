@@ -6,8 +6,8 @@ const compressImage = async(req, res, next) =>{
   try{
     if(!req.file) return next();
 
-    const originalSize = req.file.size;
-     console.log(`Original image size: ${(originalSize / 1024).toFixed(2)} KB`);
+    // const originalSize = req.file.size;
+    //  console.log(`Original image size: ${(originalSize / 1024).toFixed(2)} KB`);
 
     let quality = 40;
     let buffer = await sharp(req.file.buffer)
@@ -25,7 +25,7 @@ const compressImage = async(req, res, next) =>{
       req.file.mimetype = 'image/';
       req.file.originalname = `${req.user.id}.jpg`
 
-      console.log(`Compressed image size: ${(req.file.size / 1024).toFixed(2)} KB`);
+      //console.log(`Compressed image size: ${(req.file.size / 1024).toFixed(2)} KB`);
 
       next();
   }catch(err){

@@ -4,19 +4,20 @@ import {
   getProfile,
   completeProfile,
   updateProfile,
-  //uploadprofilepic,
+  uploadprofilepic,
   uploadMilestonePic,
-  //uploadPhotoId,
+  uploadPhotoId,
   sendOtp,
   verifyOtp
 } from '../controllers/profile.controller.js';
 import { requireAuth } from '../../auth/middlewares/auth.middleware.js';
+import compressImage from "../../utils/compressImage.js"
 
 const router = express.Router();
 
-// 🖼️ Multer config: 2MB limit, JPG/PNG only
+//  Multer config: 2MB limit, JPG/PNG only
 const upload = multer({
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  limits: { fileSize: 2 * 1024 * 1024 }, 
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith('image/')) {
       cb(null, true); // allow all image types: jpeg, png, webp, gif, heic, etc.
@@ -26,8 +27,7 @@ const upload = multer({
   }
 });
 
-
-// 🛡️ Safe upload wrapper to catch Multer errors
+// Safe upload wrapper to catch Multer errors
 const safeUpload = (fieldName) => (req, res, next) => {
   upload.single(fieldName)(req, res, (err) => {
     if (err) {
@@ -37,28 +37,30 @@ const safeUpload = (fieldName) => (req, res, next) => {
   });
 };
 
-// 📄 GET full profile
+// GET full profile
 router.get('/', requireAuth, getProfile);
 
-// 🧩 POST first-time profile completion
+//  POST first-time profile completion
 router.post('/complete', requireAuth, completeProfile);
 
-// ✏️ PATCH limited profile edit
+// PATCH limited profile edit
 router.patch('/edit', requireAuth, updateProfile);
 
-// 🖼️ POST profile photo upload
-//router.post('/upload-pic', requireAuth, safeUpload('file'), uploadprofilepic);
+//  POST profile photo upload
+router.post('/upload-pic', requireAuth, safeUpload('file'), compressImage, uploadprofilepic);
 
-// 🏅 POST milestone photo upload
-router.put('/upload-milestone', requireAuth, safeUpload('file'), uploadMilestonePic);
+//  POST milestone photo upload
+router.post('/upload-milestone', requireAuth,  safeUpload('file'), compressImage, uploadMilestonePic);
 
-// 🆔 POST photo ID upload
-//router.post('/upload-photo-id', requireAuth, safeUpload('file'), uploadPhotoId);
 
-// 📲 POST send OTP
+//  POST photo ID upload
+router.post('/upload-photo-id', requireAuth, safeUpload('file'), compressImage, uploadPhotoId);
+
+//  POST send OTP
 router.post('/send-otp', requireAuth, sendOtp);
 
-// 📲 POST verify OTP
+//  POST verify OTP
 router.post('/verify-otp', requireAuth, verifyOtp);
 
 export default router;
+

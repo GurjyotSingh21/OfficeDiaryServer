@@ -1,18 +1,46 @@
 import { applyLeave, fetchedLeaveById, fetchedAllLeaves, changeLeaveStatus, removeLeave } from '../service/leave.service.js';
 
 
-//Apply for Leave 
 export const applyForLeave = async (req, res) => {
   try {
-    const { user_id, user_name, email_id, role, leave_type, start_date, end_date, reason } = req.body;
-    const document_path = req.file ? req.file.path : null;  
-    const leave = await applyLeave(user_id, user_name, email_id, role, leave_type, start_date, end_date, reason, document_path);
+    const {
+      user_id,
+      user_name,
+      email_id,
+      role,
+      leave_type,
+      start_date,
+      end_date,
+      reason
+    } = req.body;
+
+    const documentInfo = req.file
+      ? {
+          buffer: req.file.buffer,
+          name: req.file.originalname,
+          mimetype: req.file.mimetype
+        }
+      : null;
+
+    const leave = await applyLeave(
+      user_id,
+      user_name,
+      email_id,
+      role,
+      leave_type,
+      start_date,
+      end_date,
+      reason,
+      documentInfo
+    );
+
     res.status(201).json({ message: 'Leave applied successfully', leave });
   } catch (error) {
     console.error('Error applying for leave:', error);
     res.status(500).json({ error: error.message });
-  } 
+  }
 };
+
 
 // Get Leave By Id (Only the user who applied)
 export const getLeaveByIdController = async (req, res) => {
@@ -41,6 +69,8 @@ export const getAllLeavesController = async (req, res) => {
   }
 
 };
+
+
 
 // Update Leave Status (Admin/Manager/HR/Team Lead)
 export const updateLeaveStatusController = async (req, res) => {
