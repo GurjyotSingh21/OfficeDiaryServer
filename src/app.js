@@ -11,12 +11,12 @@ import profileRoutes from './settings/routes/profile.routes.js';
 import employeeRoutes from './admin/routes/employee.routes.js';
 import attendanceStatusRoutes from './settings/routes/attendanceStatus.routes.js';
 import breakRoutes from './breaks/routes/break.routes.js';
-//import leaveRoutes from "./leave/routes/leave.route.js";
+import leaveRoutes from "./leave/routes/leave.route.js";
 import attendanceRoutes from "./attendance/routes/attendance.routes.js";
 import taskRoutes from "./tasks/routes/task.routes.js";
 import settingsRoutes from "./settings/routes/settings.routes.js";
 import userRoutes from "./users/routes/user.routes.js";
-import testRoutes from './auth/routes/test.routes.js';
+//import testRoutes from './auth/routes/test.routes.js';
 //import progressReportRoutes from './prgress_report/routes/progress_report.route.js';
 
 
@@ -42,7 +42,7 @@ res.status(200).json({ status: "OK" });
 //API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
-//app.use("/api/leaves", leaveRoutes);
+app.use("/api/leaves", leaveRoutes);
 app.use("/api/attendance", attendanceRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/settings", settingsRoutes);
