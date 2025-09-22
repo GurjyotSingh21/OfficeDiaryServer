@@ -33,3 +33,38 @@ export const getEmployeeListWithStatus = async (req, res) => {
     });
   }
 };
+
+// Search employees by name or id or both
+export const searchEmployees = async (req, res) => {
+  const {name, id} = req.query;
+  try{
+    
+    let query = `SELECT * FROM users WHERE 1 = 1 `;
+    let values = [];
+    let index =1;
+
+    if(name){
+      query += ` AND name ILIKE $${index}`;
+      values.push(`%${name}%`);
+      index++;
+    }
+
+    if(id){
+      query += `AND id = $${index}`;
+      values.push(id);
+      index++;
+    }
+
+    const result = await db.query(query,values);
+
+    res.json({
+    success:true, message: 'Employee fetch successfully.', count: result.rowCount, result: result.rows  })
+  }catch(err){
+    console.error('Error searching employees by name:', err.message);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to search employees by name'
+    });
+  }
+}
+
