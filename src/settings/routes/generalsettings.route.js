@@ -8,4 +8,3 @@ router.delete('/employee/:userId', requireAuth, allowRoles(['admin']), deleteEmp
 router.post('/employee/block/:userId', requireAuth, allowRoles(['admin']), blockEmployee);
 
 export default router;
- 

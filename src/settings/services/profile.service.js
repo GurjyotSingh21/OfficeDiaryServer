@@ -1,4 +1,18 @@
 import pool from '../../config/db.js';
+import db from '../../config/db.js';
+
+export const getUsernameById = async (id) => {
+  try {
+    const { rows } = await db.query(
+      'SELECT name FROM users WHERE id = $1 LIMIT 1',
+      [id]
+    );
+    return rows[0]?.name || null;
+  } catch (err) {
+    console.error('DB error in getUsernameById:', err.message);
+    throw err;
+  }
+};
 
 // 🔍 Get full user profile by ID
 export const getUserById = async (userId) => {

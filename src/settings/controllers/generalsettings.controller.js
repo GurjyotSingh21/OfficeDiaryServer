@@ -35,9 +35,6 @@ export const blockEmployee = async (req, res) => {
   try {
     await db.query(`UPDATE users SET is_blocked = TRUE WHERE id = $1`, [userId]);
 
-    // Optional: invalidate sessions if using JWT/session store
-    // await invalidateUserSessions(userId);
-
     res.json({ success: true, message: 'Employee blocked and logged out' });
   } catch (err) {
     console.error('Block error:', err.message);
