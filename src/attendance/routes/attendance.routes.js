@@ -10,6 +10,6 @@ const router = express.Router();
 
 router.post('/check-in', requireAuth, checkIn);
 router.post('/check-out', requireAuth, checkOut);
-router.get('/summary', requireAuth, getWorkedHours);
+router.get('/summary', getWorkedHours);
 
 export default router;
