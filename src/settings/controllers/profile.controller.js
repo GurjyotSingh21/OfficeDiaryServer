@@ -1,10 +1,10 @@
-import supabase from '../../config/db.js';
+import supabase from '../../config/supabaseClient.js';
 import { getUserById, updateUserProfile } from '../services/profile.service.js';
 import { profileUpdateSchema, profileCompletionSchema } from '../validators/profile.validator.js';
 import { getUsernameById } from '../services/profile.service.js';
 //import { validate as isUUID } from 'uuid';
 
-const otpStore = {}; // Temporary in-memory store for OTPs
+const otpStore = {}; 
 export const getUsernameController = async (req, res) => {
   try {
     const { id } = req.params;
@@ -47,28 +47,6 @@ export const getProfile = async (req, res) => {
     res.status(500).json({ message: 'Failed to fetch profile' });
   }
 };
-// export const getProfile = async (req, res) => {
-//   try {
-//     const user = await getUserById(req.user.id);
-
-//     console.log('Fetched user:', user); // 🔍 Debug log
-
-//     res.json({
-//       name: user.name,
-//       email: user.email,
-//       phoneNumber: user.phoneNumber || '',
-//       currentAddress: user.currentAddress || '',
-//       permanentAddress: user.permanentAddress || '',
-//       milestonePic: user.milestonePic || '',
-//       profileCompleted: user.profileCompleted || false,
-//       phoneVerified: user.phoneVerified || false
-//     });
-//   } catch (err) {
-//     console.error('Profile fetch error:', err.message);
-//     res.status(500).json({ message: 'Failed to fetch profile' });
-//   }
-// };
-
 
 
 // 🧩 POST /api/profile/complete
@@ -120,7 +98,7 @@ export const uploadprofilepic = async (req, res) => {
   const file = req.file;
   const userId = req.user.id;
 
-  if (!file || !['image/jpeg', 'image/png'].includes(file.mimetype) || file.size > 10 * 1024 * 1024) {
+  if (!file || !file.mimetype.startsWith('image/') || file.size > 10 * 1024 * 1024) {
     return res.status(400).json({ message: 'Invalid file. Must be JPG/PNG and under 2MB.' });
   }
 
@@ -156,7 +134,7 @@ export const uploadMilestonePic = async (req, res) => {
   const file = req.file;
   const userId = req.user.id;
 
-  if (!file || !['image/jpeg', 'image/png'].includes(file.mimetype) || file.size > 10 * 1024 * 1024) {
+  if (!file || !file.mimetype.startsWith('image/') || file.size > 10 * 1024 * 1024) {
     return res.status(400).json({ message: 'Invalid file. Must be JPG/PNG and under 2MB.' });
   }
 
@@ -194,7 +172,7 @@ export const uploadPhotoId = async (req, res) => {
   // Validate file type and size
   if (
     !file ||
-    !['image/jpeg', 'image/png'].includes(file.mimetype) ||
+   !file.mimetype.startsWith('image/') ||
     file.size > 2 * 1024 * 1024
   ) {
     return res.status(400).json({

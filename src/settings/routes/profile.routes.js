@@ -50,7 +50,7 @@ router.patch('/edit', requireAuth, updateProfile);
 router.post('/upload-pic', requireAuth, safeUpload('file'), uploadprofilepic);
 
 // 🏅 POST milestone photo upload
-router.put('/upload-milestone', requireAuth, safeUpload('file'), uploadMilestonePic);
+router.post('/upload-milestone', requireAuth, safeUpload('file'), uploadMilestonePic);
 
 // 🆔 POST photo ID upload
 router.post('/upload-photo-id', requireAuth, safeUpload('file'), uploadPhotoId);

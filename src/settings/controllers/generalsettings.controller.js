@@ -6,7 +6,7 @@ export const deleteEmployee = async (req, res) => {
   if (req.user.role !== 'admin') {
     return res.status(403).json({ success: false, message: 'Access denied' });
   }
-
+  
   try {
     await db.query(`DELETE FROM attendance WHERE user_id = $1`, [userId]);
     await db.query(`DELETE FROM breaks WHERE user_id = $1`, [userId]);
