@@ -25,7 +25,9 @@ export const getUserById = async (userId) => {
       currentaddress AS "currentAddress",
       permanentaddress AS "permanentAddress",
       milestonepic AS "milestonePic",
-      profilecompleted AS "profileCompleted"
+      profilecompleted AS "profileCompleted",
+      profilepic AS "profilepic",          
+      photoidurl AS "photoidurl" 
     FROM users
     WHERE id = $1
   `, [userId]);
@@ -41,7 +43,9 @@ export const updateUserProfile = async (userId, updates) => {
     currentAddress: 'currentaddress',
     permanentAddress: 'permanentaddress',
     milestonePic: 'milestonepic',
-    profileCompleted: 'profilecompleted'
+    profileCompleted: 'profilecompleted',
+    profilepic: 'profilepic',          
+    photoidurl: 'photoidurl'            
   };
 
   const fields = Object.keys(updates).filter(field => fieldMap[field]);
