@@ -30,14 +30,10 @@ export const getTodayStatus = async (req, res) => {
     [userId]
   );
 
-const status = rows[0]
-  ? rows[0].check_out
-    ? 'clockedOut'
-    : 'clockedIn'
-  : 'notClockedIn';
+  const clockedIn = !!rows[0];
+  const clockedOut = clockedIn && !!rows[0].check_out;
 
-
-  res.json({ status });
+  res.json({ clockedIn, clockedOut });
 };
 
 
