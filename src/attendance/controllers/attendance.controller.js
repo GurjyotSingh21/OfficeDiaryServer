@@ -32,9 +32,21 @@ export const getMyHours = async (req, res) => {
       WHERE user_id = $1 AND check_out IS NOT NULL
     `;
 
-    if (period === 'today') query += ` AND DATE(check_in) = CURRENT_DATE`;
-    if (period === 'week') query += ` AND check_in >= CURRENT_DATE - INTERVAL '7 days'`;
-    if (period === 'month') query += ` AND check_in >= DATE_TRUNC('month', CURRENT_DATE)`;
+    if (period === 'today') {
+      query += ` AND DATE(check_in) = CURRENT_DATE`;
+    }
+
+    if (period === 'yesterday') {
+      query += ` AND DATE(check_in) = CURRENT_DATE - INTERVAL '1 day'`;
+    }
+
+    if (period === 'week') {
+      query += ` AND check_in >= date_trunc('week', CURRENT_DATE)`;
+    }
+
+    if (period === 'month') {
+      query += ` AND check_in >= date_trunc('month', CURRENT_DATE)`;
+    }
 
     const result = await pool.query(query, [userId]);
 
@@ -53,6 +65,8 @@ export const getMyHours = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+
+
 export const getAdminHoursSummary = async (req, res) => {
   try {
     const { period } = req.query;
@@ -67,9 +81,21 @@ export const getAdminHoursSummary = async (req, res) => {
       WHERE a.check_out IS NOT NULL
     `;
 
-    if (period === 'today') query += ` AND DATE(a.check_in) = CURRENT_DATE`;
-    if (period === 'week') query += ` AND a.check_in >= CURRENT_DATE - INTERVAL '7 days'`;
-    if (period === 'month') query += ` AND a.check_in >= DATE_TRUNC('month', CURRENT_DATE)`;
+    if (period === 'today') {
+      query += ` AND DATE(a.check_in) = CURRENT_DATE`;
+    }
+
+    if (period === 'yesterday') {
+      query += ` AND DATE(a.check_in) = CURRENT_DATE - INTERVAL '1 day'`;
+    }
+
+    if (period === 'week') {
+      query += ` AND a.check_in >= date_trunc('week', CURRENT_DATE)`;
+    }
+
+    if (period === 'month') {
+      query += ` AND a.check_in >= date_trunc('month', CURRENT_DATE)`;
+    }
 
     query += ` GROUP BY u.id, u.name ORDER BY u.name`;
 
@@ -145,4 +171,86 @@ const formattedSummary = summary.map(entry => ({
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
+};
+
+
+export const getActiveSessionTimer = async (req, res) => {
+  const userId = req.user.id;
+
+  const { rows } = await pool.query(
+    `SELECT checkin FROM attendance
+     WHERE userid = $1 AND checkout IS NULL
+     ORDER BY id DESC LIMIT 1`,
+    [userId]
+  );
+
+  if (!rows[0]) {
+    return res.status(404).json({ message: 'No active session' });
+  }
+
+  const checkin = new Date(rows[0].checkin);
+  const now = new Date();
+  const diffMs = now - checkin;
+  const hours = Math.floor(diffMs / 3600000);
+  const minutes = Math.floor((diffMs % 3600000) / 60000);
+
+  res.json({ running: true, hours, minutes });
+};
+export const getDailyAttendanceSummary = async (req, res) => {
+  const userId = req.user.id;
+
+  // Get employee creation date
+  const { rows: userRows } = await pool.query(
+    `SELECT created_at::date AS start_date FROM users WHERE id = $1`,
+    [userId]
+  );
+  const startDate = userRows[0]?.start_date;
+  if (!startDate) return res.status(404).json({ message: 'User not found' });
+
+  // Get all attendance records
+  const { rows: attendanceRows } = await pool.query(
+    `SELECT 
+       DATE(checkin) AS date,
+       TO_CHAR(checkin, 'HH24:MI') AS checkin,
+       TO_CHAR(checkout, 'HH24:MI') AS checkout,
+       ROUND(EXTRACT(EPOCH FROM (checkout - checkin)) / 3600, 2) AS total_hours
+     FROM attendance
+     WHERE userid = $1`,
+    [userId]
+  );
+
+  const attendanceMap = {};
+  attendanceRows.forEach(row => {
+    attendanceMap[row.date] = {
+      checkin: row.checkin || '00:00',
+      checkout: row.checkout || '00:00',
+      totalHours: row.total_hours
+        ? `${Math.floor(row.total_hours)}:${String(Math.round((row.total_hours % 1) * 60)).padStart(2, '0')} hrs`
+        : '0:00 hrs'
+    };
+  });
+
+  // Build full date list from startDate to today
+  const today = new Date();
+  const summary = [];
+  for (
+    let d = new Date(startDate);
+    d <= today;
+    d.setDate(d.getDate() + 1)
+  ) {
+    const dateStr = d.toISOString().split('T')[0];
+    const record = attendanceMap[dateStr] || {
+      checkin: '00:00',
+      checkout: '00:00',
+      totalHours: '0:00 hrs'
+    };
+    summary.push({
+      date: dateStr,
+      checkin: record.checkin,
+      checkout: record.checkout,
+      totalHours: record.totalHours
+    });
+  }
+
+  res.json({ records: summary.reverse() }); // latest first
 };

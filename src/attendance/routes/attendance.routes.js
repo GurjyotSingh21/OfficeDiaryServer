@@ -1,10 +1,12 @@
-import express from "express";
+import express from 'express';
 import {
   checkIn,
   checkOut,
   getWorkedHours, 
   getMyHours,
-  getAdminHoursSummary
+  getAdminHoursSummary,
+  getActiveSessionTimer,
+  getDailyAttendanceSummary
 } from '../controllers/attendance.controller.js';
 import { requireAuth, authenticateAdmin } from '../../auth/middlewares/auth.middleware.js';
 
@@ -14,4 +16,6 @@ router.get('/admin/summary', requireAuth, authenticateAdmin, getAdminHoursSummar
 router.post('/check-in', requireAuth, checkIn);
 router.post('/check-out', requireAuth, checkOut);
 router.get('/summary', requireAuth, getWorkedHours);
+router.get('/timer', requireAuth, getActiveSessionTimer); // ⏱️ Live timer
+router.get('/daily-summary', requireAuth, getDailyAttendanceSummary);
 export default router;
