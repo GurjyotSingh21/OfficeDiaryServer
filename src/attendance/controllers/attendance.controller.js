@@ -218,6 +218,7 @@ export const getDailyAttendanceSummary = async (req, res) => {
   try {
     const userId = req.user.id;
 
+    // Get employee creation date
     const { rows: userRows } = await pool.query(
       `SELECT created_at::date AS start_date FROM users WHERE id = $1`,
       [userId]
@@ -225,11 +226,12 @@ export const getDailyAttendanceSummary = async (req, res) => {
     const startDate = userRows[0]?.start_date;
     if (!startDate) return res.status(404).json({ message: 'User not found' });
 
+    // Get all attendance records
     const { rows: attendanceRows } = await pool.query(
       `SELECT 
          DATE(check_in) AS date,
-         TO_CHAR(check_in, 'HH24:MI') AS checkin,
-         TO_CHAR(check_out, 'HH24:MI') AS checkout,
+         TO_CHAR(check_in, 'HH24:MI') AS check_in_time,
+         TO_CHAR(check_out, 'HH24:MI') AS check_out_time,
          ROUND(EXTRACT(EPOCH FROM (check_out - check_in)) / 3600, 2) AS total_hours
        FROM attendance
        WHERE user_id = $1`,
@@ -238,15 +240,17 @@ export const getDailyAttendanceSummary = async (req, res) => {
 
     const attendanceMap = {};
     attendanceRows.forEach(row => {
-      attendanceMap[row.date] = {
-        checkin: row.checkin || '00:00',
-        checkout: row.checkout || '00:00',
+      const dateStr = row.date.toISOString().split('T')[0];
+      attendanceMap[dateStr] = {
+        checkin: row.check_in_time || '00:00',
+        checkout: row.check_out_time || '00:00',
         totalHours: row.total_hours
           ? `${Math.floor(row.total_hours)}:${String(Math.round((row.total_hours % 1) * 60)).padStart(2, '0')} hrs`
           : '0:00 hrs'
       };
     });
 
+    // Build full date list from startDate to today
     const today = new Date();
     const summary = [];
     for (
@@ -268,7 +272,7 @@ export const getDailyAttendanceSummary = async (req, res) => {
       });
     }
 
-    res.json({ records: summary.reverse() });
+    res.json({ records: summary.reverse() }); // latest first
   } catch (err) {
     console.error('Attendance summary error:', err);
     res.status(500).json({ message: 'Internal error', error: err.message });
