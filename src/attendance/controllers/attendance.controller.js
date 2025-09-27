@@ -20,6 +20,27 @@ const calculateDuration = (checkIn, checkOut) => {
 };
 import pool from '../../config/db.js';
 
+export const getTodayStatus = async (req, res) => {
+  const userId = req.user.id;
+
+  const { rows } = await pool.query(
+    `SELECT check_in, check_out FROM attendance
+     WHERE user_id = $1 AND DATE(check_in) = CURRENT_DATE
+     ORDER BY id DESC LIMIT 1`,
+    [userId]
+  );
+
+const status = rows[0]
+  ? rows[0].check_out
+    ? 'clockedOut'
+    : 'clockedIn'
+  : 'notClockedIn';
+
+
+  res.json({ status });
+};
+
+
 export const getMyHours = async (req, res) => {
   try {
     const userId = req.user.id;

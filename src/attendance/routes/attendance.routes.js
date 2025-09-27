@@ -6,7 +6,8 @@ import {
   getMyHours,
   getAdminHoursSummary,
   getActiveSessionTimer,
-  getDailyAttendanceSummary
+  getDailyAttendanceSummary,
+  getTodayStatus
 } from '../controllers/attendance.controller.js';
 import { requireAuth, authenticateAdmin } from '../../auth/middlewares/auth.middleware.js';
 
@@ -18,4 +19,6 @@ router.post('/check-out', requireAuth, checkOut);
 router.get('/summary', requireAuth, getWorkedHours);
 router.get('/timer', requireAuth, getActiveSessionTimer); // ⏱️ Live timer
 router.get('/daily-summary', requireAuth, getDailyAttendanceSummary);
+router.get('/status', requireAuth, getTodayStatus);
+
 export default router;
