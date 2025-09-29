@@ -192,27 +192,33 @@ const formattedSummary = summary.map(entry => ({
 
 
 export const getActiveSessionTimer = async (req, res) => {
-  const userId = req.user.id;
+  try {
+    const userId = req.user.id;
 
-  const { rows } = await pool.query(
-    `SELECT checkin FROM attendance
-     WHERE userid = $1 AND checkout IS NULL
-     ORDER BY id DESC LIMIT 1`,
-    [userId]
-  );
+    const { rows } = await pool.query(
+      `SELECT check_in FROM attendance
+       WHERE user_id = $1 AND check_out IS NULL
+       ORDER BY id DESC LIMIT 1`,
+      [userId]
+    );
 
-  if (!rows[0]) {
-    return res.status(404).json({ message: 'No active session' });
+    if (!rows.length) {
+      return res.status(404).json({ message: 'No active session' });
+    }
+
+    const checkInTime = new Date(rows[0].check_in);
+    const now = new Date();
+    const diffMs = now - checkInTime;
+    const hours = Math.floor(diffMs / 3600000);
+    const minutes = Math.floor((diffMs % 3600000) / 60000);
+
+    res.json({ running: true, hours, minutes });
+  } catch (err) {
+    console.error('Active session timer error:', err);
+    res.status(500).json({ message: 'Internal error', error: err.message });
   }
-
-  const checkin = new Date(rows[0].checkin);
-  const now = new Date();
-  const diffMs = now - checkin;
-  const hours = Math.floor(diffMs / 3600000);
-  const minutes = Math.floor((diffMs % 3600000) / 60000);
-
-  res.json({ running: true, hours, minutes });
 };
+
 
 export const getDailyAttendanceSummary = async (req, res) => {
   try {
