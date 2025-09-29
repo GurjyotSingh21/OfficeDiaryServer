@@ -242,8 +242,8 @@ export const getActiveSessionTimer = async (req, res) => {
     if (!rows.length) {
       return res.json({
         running: false,
-        lastSession: "0 hrs 0 mins",
-        weekly: "0 hrs 0 mins"
+        lastSession: "00H:00M",
+        weekly: "00H:00M"
       });
     }
 
@@ -260,21 +260,20 @@ export const getActiveSessionTimer = async (req, res) => {
       }
     });
 
-    const weeklyHours = Math.floor(weeklyMs / 3600000);
-    const weeklyMinutes = Math.floor((weeklyMs % 3600000) / 60000);
-
     const format = (ms) => {
-      const h = Math.floor(ms / 3600000);
-      const m = Math.floor((ms % 3600000) / 60000);
-      return `${h} hrs ${m} mins`;
+      const h = String(Math.floor(ms / 3600000)).padStart(2, '0');
+      const m = String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0');
+      return `${h}H:${m}M`;
     };
 
     if (!latest.check_out) {
       const activeMs = now - new Date(latest.check_in);
+      const h = Math.floor(activeMs / 3600000);
+      const m = Math.floor((activeMs % 3600000) / 60000);
       return res.json({
         running: true,
-        hours: Math.floor(activeMs / 3600000),
-        minutes: Math.floor((activeMs % 3600000) / 60000),
+        hours: h,
+        minutes: m,
         weekly: format(weeklyMs)
       });
     }
@@ -292,6 +291,7 @@ export const getActiveSessionTimer = async (req, res) => {
 };
 
 
+
 export const getDailyAttendanceSummary = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -307,21 +307,27 @@ export const getDailyAttendanceSummary = async (req, res) => {
     // Get all attendance records with valid check_out
     const { rows: attendanceRows } = await pool.query(
       `SELECT 
+         check_in,
+         check_out,
          DATE(check_in) AS date,
-         TO_CHAR(check_in, 'HH24:MI') AS check_in_time,
-         TO_CHAR(check_out, 'HH24:MI') AS check_out_time,
          ROUND(EXTRACT(EPOCH FROM (check_out - check_in)) / 3600, 2) AS total_hours
        FROM attendance
        WHERE user_id = $1 AND check_out IS NOT NULL`,
       [userId]
     );
 
+    const toIST = (utcDate) => {
+      const date = new Date(utcDate);
+      date.setHours(date.getHours() + 5, date.getMinutes() + 30);
+      return date.toTimeString().slice(0, 5); // HH:MM
+    };
+
     const attendanceMap = {};
     attendanceRows.forEach(row => {
       const dateStr = row.date.toISOString().split('T')[0];
       attendanceMap[dateStr] = {
-        checkin: row.check_in_time || '00:00',
-        checkout: row.check_out_time || '00:00',
+        checkin: toIST(row.check_in),
+        checkout: toIST(row.check_out),
         totalHours: row.total_hours
           ? `${Math.floor(row.total_hours)}:${String(Math.round((row.total_hours % 1) * 60)).padStart(2, '0')} hrs`
           : '0:00 hrs'
