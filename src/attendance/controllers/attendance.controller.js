@@ -154,8 +154,44 @@ export const checkIn = async (req, res) => {
 export const checkOut = async (req, res) => {
   try {
     const userId = req.user.id;
-    const record = await checkOutService(userId);
 
+    // Get latest active session
+    const { rows } = await pool.query(
+      `SELECT id, check_in FROM attendance
+       WHERE user_id = $1 AND check_out IS NULL
+       ORDER BY id DESC LIMIT 1`,
+      [userId]
+    );
+
+    if (!rows.length) {
+      return res.status(400).json({ message: 'No active session found' });
+    }
+
+    const { id, check_in } = rows[0];
+    const now = new Date();
+    const checkInTime = new Date(check_in);
+    const diffMs = now - checkInTime;
+
+    // Auto-checkout if 9+ hours passed
+    if (diffMs >= 9 * 3600000) {
+      const { rows: updated } = await pool.query(
+        `UPDATE attendance SET check_out = $1 WHERE id = $2 RETURNING *`,
+        [now, id]
+      );
+
+      const record = updated[0];
+      return res.json({
+        message: 'Auto-checked out after 9 hours',
+        record: {
+          ...record,
+          check_in: formatIST(record.check_in),
+          check_out: formatIST(record.check_out)
+        }
+      });
+    }
+
+    // Manual checkout
+    const record = await checkOutService(userId);
     res.json({
       message: 'Checked out',
       record: {
@@ -168,6 +204,7 @@ export const checkOut = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+
 
 // 📊 GET /api/attendance/worked-hours?period=today|week|month
 export const getWorkedHours = async (req, res) => {
@@ -196,28 +233,41 @@ export const getActiveSessionTimer = async (req, res) => {
     const userId = req.user.id;
 
     const { rows } = await pool.query(
-      `SELECT check_in FROM attendance
-       WHERE user_id = $1 AND check_out IS NULL
+      `SELECT check_in, check_out FROM attendance
+       WHERE user_id = $1
        ORDER BY id DESC LIMIT 1`,
       [userId]
     );
 
     if (!rows.length) {
-      return res.status(404).json({ message: 'No active session' });
+      return res.status(404).json({ message: 'No sessions found' });
     }
 
-    const checkInTime = new Date(rows[0].check_in);
-    const now = new Date();
-    const diffMs = now - checkInTime;
-    const hours = Math.floor(diffMs / 3600000);
-    const minutes = Math.floor((diffMs % 3600000) / 60000);
+    const { check_in, check_out } = rows[0];
 
-    res.json({ running: true, hours, minutes });
+    const formatDuration = (ms) => {
+      const hours = Math.floor(ms / 3600000);
+      const minutes = Math.floor((ms % 3600000) / 60000);
+      return { hours, minutes };
+    };
+
+    if (!check_out) {
+      const now = new Date();
+      const { hours, minutes } = formatDuration(now - new Date(check_in));
+      return res.json({ running: true, hours, minutes });
+    }
+
+    const { hours, minutes } = formatDuration(new Date(check_out) - new Date(check_in));
+    res.json({
+      running: false,
+      lastSession: `${hours} hrs ${minutes} mins`
+    });
   } catch (err) {
     console.error('Active session timer error:', err);
     res.status(500).json({ message: 'Internal error', error: err.message });
   }
 };
+
 
 
 export const getDailyAttendanceSummary = async (req, res) => {
@@ -232,7 +282,7 @@ export const getDailyAttendanceSummary = async (req, res) => {
     const startDate = userRows[0]?.start_date;
     if (!startDate) return res.status(404).json({ message: 'User not found' });
 
-    // Get all attendance records
+    // Get all attendance records with valid check_out
     const { rows: attendanceRows } = await pool.query(
       `SELECT 
          DATE(check_in) AS date,
@@ -240,7 +290,7 @@ export const getDailyAttendanceSummary = async (req, res) => {
          TO_CHAR(check_out, 'HH24:MI') AS check_out_time,
          ROUND(EXTRACT(EPOCH FROM (check_out - check_in)) / 3600, 2) AS total_hours
        FROM attendance
-       WHERE user_id = $1`,
+       WHERE user_id = $1 AND check_out IS NOT NULL`,
       [userId]
     );
 
@@ -256,12 +306,12 @@ export const getDailyAttendanceSummary = async (req, res) => {
       };
     });
 
-    // Build full date list from startDate to today
+    // Build full date list from startDate to yesterday
     const today = new Date();
     const summary = [];
     for (
       let d = new Date(startDate);
-      d <= today;
+      d < today;
       d.setDate(d.getDate() + 1)
     ) {
       const dateStr = d.toISOString().split('T')[0];
@@ -278,9 +328,21 @@ export const getDailyAttendanceSummary = async (req, res) => {
       });
     }
 
+    // Add today's record only if check_out exists
+    const todayStr = today.toISOString().split('T')[0];
+    if (attendanceMap[todayStr]) {
+      summary.push({
+        date: todayStr,
+        checkin: attendanceMap[todayStr].checkin,
+        checkout: attendanceMap[todayStr].checkout,
+        totalHours: attendanceMap[todayStr].totalHours
+      });
+    }
+
     res.json({ records: summary.reverse() }); // latest first
   } catch (err) {
     console.error('Attendance summary error:', err);
     res.status(500).json({ message: 'Internal error', error: err.message });
   }
 };
+
