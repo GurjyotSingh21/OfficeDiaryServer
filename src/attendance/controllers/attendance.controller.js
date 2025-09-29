@@ -235,39 +235,61 @@ export const getActiveSessionTimer = async (req, res) => {
     const { rows } = await pool.query(
       `SELECT check_in, check_out FROM attendance
        WHERE user_id = $1
-       ORDER BY id DESC LIMIT 1`,
+       ORDER BY id DESC`,
       [userId]
     );
 
     if (!rows.length) {
-      return res.status(404).json({ message: 'No sessions found' });
+      return res.json({
+        running: false,
+        lastSession: "0 hrs 0 mins",
+        weekly: "0 hrs 0 mins"
+      });
     }
 
-    const { check_in, check_out } = rows[0];
+    const latest = rows[0];
+    const now = new Date();
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - now.getDay() + 1);
+    monday.setHours(0, 0, 0, 0);
 
-    const formatDuration = (ms) => {
-      const hours = Math.floor(ms / 3600000);
-      const minutes = Math.floor((ms % 3600000) / 60000);
-      return { hours, minutes };
+    let weeklyMs = 0;
+    rows.forEach(({ check_in, check_out }) => {
+      if (check_out && new Date(check_in) >= monday) {
+        weeklyMs += new Date(check_out) - new Date(check_in);
+      }
+    });
+
+    const weeklyHours = Math.floor(weeklyMs / 3600000);
+    const weeklyMinutes = Math.floor((weeklyMs % 3600000) / 60000);
+
+    const format = (ms) => {
+      const h = Math.floor(ms / 3600000);
+      const m = Math.floor((ms % 3600000) / 60000);
+      return `${h} hrs ${m} mins`;
     };
 
-    if (!check_out) {
-      const now = new Date();
-      const { hours, minutes } = formatDuration(now - new Date(check_in));
-      return res.json({ running: true, hours, minutes });
+    if (!latest.check_out) {
+      const activeMs = now - new Date(latest.check_in);
+      return res.json({
+        running: true,
+        hours: Math.floor(activeMs / 3600000),
+        minutes: Math.floor((activeMs % 3600000) / 60000),
+        weekly: format(weeklyMs)
+      });
     }
 
-    const { hours, minutes } = formatDuration(new Date(check_out) - new Date(check_in));
+    const sessionMs = new Date(latest.check_out) - new Date(latest.check_in);
     res.json({
       running: false,
-      lastSession: `${hours} hrs ${minutes} mins`
+      lastSession: format(sessionMs),
+      weekly: format(weeklyMs)
     });
   } catch (err) {
     console.error('Active session timer error:', err);
     res.status(500).json({ message: 'Internal error', error: err.message });
   }
 };
-
 
 
 export const getDailyAttendanceSummary = async (req, res) => {
