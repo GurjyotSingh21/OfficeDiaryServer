@@ -1,5 +1,7 @@
 import { verifyToken } from "../utils/jwt.util.js";
 import jwt from "jsonwebtoken";
+import dotenv from "dotenv";
+dotenv.config();
 
 
 export const authenticateUser = (req, res, next) => {
@@ -53,7 +55,7 @@ export const requireAuth = (req, res, next) => {
     req.user = decoded;
 
     // Optional: log authenticated user
-    console.log("✅ Authenticated user:", decoded);
+    console.log("Authenticated user:", decoded);
 
     return next();
   } catch (err) {

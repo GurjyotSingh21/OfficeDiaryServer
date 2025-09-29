@@ -1,6 +1,6 @@
 CREATE TABLE employee_salaries (
   id SERIAL PRIMARY KEY,
-  employee_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  users_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   base_salary NUMERIC(10, 2) NOT NULL CHECK (base_salary >= 0),
   expected_hours INTEGER NOT NULL CHECK (expected_hours > 0),
   actual_hours NUMERIC(6, 2) NOT NULL DEFAULT 0 CHECK (actual_hours >= 0),
@@ -8,9 +8,10 @@ CREATE TABLE employee_salaries (
   deduction_rate_per_hour NUMERIC(5, 2) NOT NULL DEFAULT 1.00 CHECK (deduction_rate_per_hour >= 0),
   deduction_amount NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (deduction_amount >= 0),
   final_salary NUMERIC(10, 2) NOT NULL CHECK (final_salary >= 0),
-  period_month VARCHAR(7) NOT NULL, -- Format: YYYY-MM
+  period_month VARCHAR(7) NOT NULL, -- Format: YYYY-MM-DD
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX idx_salary_employee_period ON employee_salaries(employee_id, period_month);
+CREATE INDEX idx_salary_employee_period ON employee_salaries(users_id, period_month);
+

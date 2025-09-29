@@ -8,3 +8,4 @@ export const ROLE_HIERARCHY = {
   developer: 2,
   'ui-ux designer': 2
 };
+

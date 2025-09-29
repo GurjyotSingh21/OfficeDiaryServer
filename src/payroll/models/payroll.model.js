@@ -12,7 +12,7 @@ export const createSalaryRecord = async (
   period_month
 ) => {
   const result = await db.query(
-    `INSERT INTO employee_salary (
+    `INSERT INTO employee_salaries (
       employee_id,
       base_salary,
       deduction_rate,

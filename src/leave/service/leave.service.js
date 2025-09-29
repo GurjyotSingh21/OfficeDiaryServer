@@ -111,16 +111,16 @@ export const fetchedAllLeaves = async (role) => {
 // Update Leave Status (Admin/Manager/HR/Team Lead)
 export const changeLeaveStatus = async (id, status, role) => {
   try {
-    if (!id || !status || !role) {
-      throw new Error("Leave ID, status and role are required");
+    if (!id || !status) {
+      throw new Error("Leave ID, status are required");
     }
 
-    const allowedRoles = ["admin", "manager", "team_lead", "hr"];
-    if (!allowedRoles.includes(role)) {
-      throw new Error("You are not authorized to update leave status");
-    }
+    // const allowedRoles = ["admin", "manager", "team_lead", "hr"];
+    // if (!allowedRoles.includes(role)) {
+    //   throw new Error("You are not authorized to update leave status");
+    // }
 
-    const updatedLeave = await updateLeaveStatus(status, id);
+    const updatedLeave = await updateLeaveStatus(id, status);
     if (!updatedLeave) {
       throw new Error("Leave request not found or status unchanged");
     }

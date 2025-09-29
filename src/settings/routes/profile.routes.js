@@ -62,3 +62,4 @@ router.post('/send-otp', requireAuth, sendOtp);
 router.post('/verify-otp', requireAuth, verifyOtp);
 
 export default router;
+
