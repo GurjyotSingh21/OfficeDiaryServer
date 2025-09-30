@@ -5,6 +5,7 @@ import { getUsernameById } from '../services/profile.service.js';
 //import { validate as isUUID } from 'uuid';
 
 const otpStore = {}; 
+
 export const getUsernameController = async (req, res) => {
   try {
     const { id } = req.params;
@@ -15,17 +16,18 @@ export const getUsernameController = async (req, res) => {
       return res.status(400).json({ message: 'Invalid user ID format' });
     }
 
-    const username = await getUsernameById(numericId);
-    if (!username) {
+    const user = await getUsernameById(numericId); // should return { name, role }
+    if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    res.json({ username });
+    res.json({ name: user.name, role: user.role });
   } catch (err) {
     console.error('Username fetch error:', err.message);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
+
 
 //📄 GET /api/profile
 export const getProfile = async (req, res) => {

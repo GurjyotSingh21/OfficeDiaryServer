@@ -4,15 +4,16 @@ import db from '../../config/db.js';
 export const getUsernameById = async (id) => {
   try {
     const { rows } = await db.query(
-      'SELECT name FROM users WHERE id = $1 LIMIT 1',
+      'SELECT name, role FROM users WHERE id = $1 LIMIT 1',
       [id]
     );
-    return rows[0]?.name || null;
+    return rows[0] || null; // returns { name, role } or null
   } catch (err) {
     console.error('DB error in getUsernameById:', err.message);
     throw err;
   }
 };
+
 
 // 🔍 Get full user profile by ID
 export const getUserById = async (userId) => {
