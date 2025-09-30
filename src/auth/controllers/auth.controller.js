@@ -46,13 +46,13 @@ export const login = async (req, res) => {
     const result = await loginService(email, password);
 
     if (result.resetRequired) {
-      return res.status(403).json(result);
+      return res.status(403).json(result); // still using 403 for reset
     }
 
     res.json(result);
   } catch (err) {
-    if (err.message === "BLOCKED") {
-      return res.status(403).json({
+    if (err.message.includes("blocked")) {
+      return res.status(402).json({
         success: false,
         message: "Your account is blocked. Please contact admin."
       });
@@ -61,8 +61,6 @@ export const login = async (req, res) => {
     res.status(401).json({ success: false, message: err.message });
   }
 };
-
-
 
 
 

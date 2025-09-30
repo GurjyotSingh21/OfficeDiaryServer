@@ -18,7 +18,7 @@ export const loginService = async (email, password) => {
   if (!user) throw new Error("User not found");
 
   if (user.is_blocked === true) {
-    throw new Error("BLOCKED");
+    throw new Error("blocked");
   }
 
   const ok = await comparePassword(password, user.password);

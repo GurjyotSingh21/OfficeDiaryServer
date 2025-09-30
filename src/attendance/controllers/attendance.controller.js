@@ -291,12 +291,10 @@ export const getActiveSessionTimer = async (req, res) => {
 };
 
 
-
 export const getDailyAttendanceSummary = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    // Get employee creation date
     const { rows: userRows } = await pool.query(
       `SELECT created_at::date AS start_date FROM users WHERE id = $1`,
       [userId]
@@ -304,45 +302,44 @@ export const getDailyAttendanceSummary = async (req, res) => {
     const startDate = userRows[0]?.start_date;
     if (!startDate) return res.status(404).json({ message: 'User not found' });
 
-    // Get all attendance records with valid check_out
     const { rows: attendanceRows } = await pool.query(
       `SELECT 
          check_in,
          check_out,
-         DATE(check_in) AS date,
+         check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata' AS ist_check_in,
+         check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata' AS ist_check_out,
          ROUND(EXTRACT(EPOCH FROM (check_out - check_in)) / 3600, 2) AS total_hours
        FROM attendance
        WHERE user_id = $1 AND check_out IS NOT NULL`,
       [userId]
     );
 
-    const toIST = (utcDate) => {
-      const date = new Date(utcDate);
-      date.setHours(date.getHours() + 5, date.getMinutes() + 30);
-      return date.toTimeString().slice(0, 5); // HH:MM
-    };
-
     const attendanceMap = {};
     attendanceRows.forEach(row => {
-      const dateStr = row.date.toISOString().split('T')[0];
+      const dateStr = row.ist_check_in.toISOString().split('T')[0];
       attendanceMap[dateStr] = {
-        checkin: toIST(row.check_in),
-        checkout: toIST(row.check_out),
+        checkin: row.ist_check_in.toTimeString().slice(0, 5),
+        checkout: row.ist_check_out.toTimeString().slice(0, 5),
         totalHours: row.total_hours
           ? `${Math.floor(row.total_hours)}:${String(Math.round((row.total_hours % 1) * 60)).padStart(2, '0')} hrs`
           : '0:00 hrs'
       };
     });
 
-    // Build full date list from startDate to yesterday
-    const today = new Date();
+    const todayIST = new Date();
+    todayIST.setHours(todayIST.getHours() + 5, todayIST.getMinutes() + 30);
+    const todayStr = todayIST.toISOString().split('T')[0];
+
     const summary = [];
+
     for (
       let d = new Date(startDate);
-      d < today;
+      d < todayIST;
       d.setDate(d.getDate() + 1)
     ) {
       const dateStr = d.toISOString().split('T')[0];
+      if (dateStr === todayStr) continue;
+
       const record = attendanceMap[dateStr] || {
         checkin: '00:00',
         checkout: '00:00',
@@ -356,8 +353,6 @@ export const getDailyAttendanceSummary = async (req, res) => {
       });
     }
 
-    // Add today's record only if check_out exists
-    const todayStr = today.toISOString().split('T')[0];
     if (attendanceMap[todayStr]) {
       summary.push({
         date: todayStr,
@@ -367,10 +362,9 @@ export const getDailyAttendanceSummary = async (req, res) => {
       });
     }
 
-    res.json({ records: summary.reverse() }); // latest first
+    res.json({ records: summary.reverse() });
   } catch (err) {
     console.error('Attendance summary error:', err);
     res.status(500).json({ message: 'Internal error', error: err.message });
   }
 };
-
