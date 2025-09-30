@@ -16,9 +16,10 @@ export const signupService = async (name, email, password, role = "employee", mu
 export const loginService = async (email, password) => {
   const user = await findUserByEmail(email);
   if (!user) throw new Error("User not found");
-  // console.log("🔍 Comparing:", currentPassword, user.password); // for reset
-  console.log("🔍 Comparing:", password, user.password);        // for login
-  // console.log("🔍 Incoming reset request:", req.body);
+
+  if (user.is_blocked === true) {
+    throw new Error("BLOCKED");
+  }
 
   const ok = await comparePassword(password, user.password);
   if (!ok) throw new Error("Invalid credentials");
@@ -28,8 +29,16 @@ export const loginService = async (email, password) => {
   }
 
   const token = generateToken(user);
-  return { token, user: { id: user.id, email: user.email, role: user.role } };
+  return {
+    token,
+    user: {
+      id: user.id,
+      email: user.email,
+      role: user.role
+    }
+  };
 };
+
 
 // First-time reset (no JWT yet): verify current password, set new password
 export const firstLoginResetService = async (email, currentPassword, newPassword) => {

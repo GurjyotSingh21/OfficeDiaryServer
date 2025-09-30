@@ -43,24 +43,26 @@ export const adminCreateUser = async (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const result = await loginService(email, password); // result = { token, user, resetRequired? }
+    const result = await loginService(email, password);
 
     if (result.resetRequired) {
       return res.status(403).json(result);
     }
 
-    if (result.user?.is_blocked) {
+    res.json(result);
+  } catch (err) {
+    if (err.message === "BLOCKED") {
       return res.status(403).json({
         success: false,
-        message: 'Your account is blocked. Please contact admin.'
+        message: "Your account is blocked. Please contact admin."
       });
     }
 
-    res.json(result);
-  } catch (err) {
-    res.status(401).json({ message: err.message });
+    res.status(401).json({ success: false, message: err.message });
   }
 };
+
+
 
 
 
