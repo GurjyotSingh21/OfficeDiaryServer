@@ -15,12 +15,13 @@ export const createUser = async (name, email, password, role = 'employee', mustR
 
 export const findUserByEmail = async (email) => {
   const result = await query(
-    `SELECT id, name, email, password, role, must_reset_password, created_at
+    `SELECT id, name, email, password, role, must_reset_password, created_at, is_blocked
      FROM users WHERE email = $1`,
     [email]
   );
   return result.rows[0];
 };
+
 
 export const findUserById = async (id) => {
   const result = await query(

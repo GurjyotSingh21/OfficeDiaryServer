@@ -5,6 +5,7 @@ import { getUsernameById } from '../services/profile.service.js';
 //import { validate as isUUID } from 'uuid';
 
 const otpStore = {}; 
+
 export const getUsernameController = async (req, res) => {
   try {
     const { id } = req.params;
@@ -15,17 +16,18 @@ export const getUsernameController = async (req, res) => {
       return res.status(400).json({ message: 'Invalid user ID format' });
     }
 
-    const username = await getUsernameById(numericId);
-    if (!username) {
+    const user = await getUsernameById(numericId); // should return { name, role }
+    if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    res.json({ username });
+    res.json({ name: user.name, role: user.role });
   } catch (err) {
     console.error('Username fetch error:', err.message);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
+
 
 //📄 GET /api/profile
 export const getProfile = async (req, res) => {
@@ -41,7 +43,7 @@ export const getProfile = async (req, res) => {
       profilepic: user.profilepic || '',
       milestonePic: user.milestonePic || '',
       profileCompleted: user.profileCompleted || false,
-      phoneVerified: user.phoneVerified || false
+      phoneVerified: user.phoneVerified || false,
     });
   } catch (err) {
     res.status(500).json({ message: 'Failed to fetch profile' });
@@ -54,12 +56,18 @@ export const completeProfile = async (req, res) => {
   const { error } = profileCompletionSchema.validate(req.body);
   if (error) return res.status(400).json({ message: error.details[0].message });
 
-  const { phoneNumber, currentAddress, permanentAddress, photoidurl, profilepic } = req.body;
+  const {
+    phoneNumber,
+    currentAddress,
+    permanentAddress,
+    photoidurl,
+    profilepic,
+  } = req.body;
   const userId = req.user.id;
 
   const existing = await getUserById(userId);
   if (existing.profileCompleted) {
-    return res.status(400).json({ message: 'Profile already completed' });
+    return res.status(400).json({ message: "Profile already completed" });
   }
 
   await updateUserProfile(userId, {
@@ -71,7 +79,7 @@ export const completeProfile = async (req, res) => {
     profileCompleted: true
   });
 
-  res.json({ message: 'Profile completed successfully' });
+  res.json({ message: "Profile completed successfully" });
 };
 
 // ✏️ PATCH /api/profile/edit
@@ -87,9 +95,9 @@ export const updateProfile = async (req, res) => {
 
   try {
     const updatedUser = await updateUserProfile(req.user.id, updates);
-    res.json({ message: 'Profile updated', user: updatedUser });
+    res.json({ message: "Profile updated", user: updatedUser });
   } catch (err) {
-    res.status(500).json({ message: 'Failed to update profile' });
+    res.status(500).json({ message: "Failed to update profile" });
   }
 };
 
@@ -138,30 +146,40 @@ export const uploadMilestonePic = async (req, res) => {
     return res.status(400).json({ message: 'Invalid file. Must be JPG/PNG and under 2MB.' });
   }
 
-  const filePath = `user-${userId}/milestone-${Date.now()}-${file.originalname}`;
+  const filePath = `user-${userId}/profile-${Date.now()}-${file.originalname}`;
 
   try {
     const { error: uploadError } = await supabase.storage
       .from('profile-pics')
       .upload(filePath, file.buffer, {
         contentType: file.mimetype,
-        upsert: true
+        upsert: true,
       });
 
     if (uploadError) {
-      return res.status(500).json({ message: 'Upload failed', error: uploadError.message });
+      return res
+        .status(500)
+        .json({ message: "Upload failed", error: uploadError.message });
     }
 
     const { data: publicUrlData } = supabase.storage
       .from('profile-pics')
       .getPublicUrl(filePath);
 
-    const milestonePicUrl = publicUrlData.publicUrl;
-    const updatedUser = await updateUserProfile(userId, { milestonePic: milestonePicUrl });
+    const profilepicUrl = publicUrlData.publicUrl;
+    const updatedUser = await updateUserProfile(userId, {
+      profilepic: profilepicUrl,
+    });
 
-    res.json({ message: 'Milestone photo uploaded', milestonePic: milestonePicUrl, user: updatedUser });
+    res.json({
+      message: "Profile picture updated",
+      profilepic: profilepicUrl,
+      user: updatedUser,
+    });
   } catch (err) {
-    res.status(500).json({ message: 'Unexpected error during upload', error: err.message });
+    res
+      .status(500)
+      .json({ message: "Unexpected error during upload", error: err.message });
   }
 };
 

@@ -18,15 +18,15 @@ export const profileCompletionSchema = Joi.object({
     .message('Permanent address must be between 5 and 200 characters')
     .required(),
 
-  // photoidurl: Joi.string()
-  //   .uri()
-  //   .message('Photo ID must be a valid image URL')
-  //   .required(),
+  photoidurl: Joi.string()
+    .uri()
+    .message('Photo ID must be a valid image URL')
+    .required(),
 
-  // profilepic: Joi.string()
-  //   .uri()
-  //   .message('Profile photo must be a valid image URL')
-  //   .required()
+  profilepic: Joi.string()
+    .uri()
+    .message('Profile photo must be a valid image URL')
+    .required()
 });
 
 export const profileUpdateSchema = Joi.object({

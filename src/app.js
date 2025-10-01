@@ -16,7 +16,7 @@ import attendanceRoutes from "./attendance/routes/attendance.routes.js";
 import taskRoutes from "./tasks/routes/task.routes.js";
 import settingsRoutes from "./settings/routes/settings.routes.js";
 import userRoutes from "./users/routes/user.routes.js";
-import testRoutes from './auth/routes/test.routes.js';
+//import testRoutes from './auth/routes/test.routes.js';
 //import progressReportRoutes from './prgress_report/routes/progress_report.route.js';
 import generalSettingsRoutes from './settings/routes/generalsettings.route.js';
 import payrollRecordsRoutes from "./payroll/routes/payrollRecords.routes.js"; 
