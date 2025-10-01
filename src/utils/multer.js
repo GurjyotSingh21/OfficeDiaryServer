@@ -25,9 +25,5 @@ const limits = {
 const upload = multer({ storage, fileFilter, limits });
 
 export default {
-<<<<<<< HEAD
-  uploadSingleFile: upload.single('file')
-=======
   uploadSingleFile: upload.single('documentInfo')
->>>>>>> 881e851a9ddcf027fb45a70b0efd93e21b67e408
 };
