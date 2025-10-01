@@ -1,7 +1,7 @@
 import db from "../../config/db.js";
 
 export const createSalaryRecord = async (
-  employee_id,
+  user_id,
   base_salary,
   deduction_rate,
   expected_hours,
@@ -13,7 +13,7 @@ export const createSalaryRecord = async (
 ) => {
   const result = await db.query(
     `INSERT INTO employee_salaries (
-      employee_id,
+      user_id,
       base_salary,
       deduction_rate,
       expected_hours,
@@ -28,7 +28,7 @@ export const createSalaryRecord = async (
       $1, $2, $3, $4, $5, $6, $7, $8, $9, now(), now()
     ) RETURNING *`,
     [
-      employee_id,
+      user_id,
       base_salary,
       deduction_rate,
       expected_hours,

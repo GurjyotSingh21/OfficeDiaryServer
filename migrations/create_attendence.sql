@@ -15,8 +15,6 @@ CREATE TABLE IF NOT EXISTS attendance (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- 2) Constraints / indexes
--- ensure a user cannot have duplicate attendance rows for the same date
 ALTER TABLE attendance
   ADD CONSTRAINT attendance_user_date_unique UNIQUE (user_id, work_date);
 

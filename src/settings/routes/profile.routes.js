@@ -15,7 +15,7 @@ import { getUsernameController } from '../controllers/profile.controller.js';
 import compressImage from "../../utils/compressImage.js"
 const router = express.Router();
 router.get('/:id/username', getUsernameController);
-// 🖼️ Multer config: 2MB limit, JPG/PNG only
+// Multer config: 2MB limit, JPG/PNG only
 const upload = multer({
   limits: { fileSize: 2 * 1024 * 1024 }, 
   fileFilter: (req, file, cb) => {
