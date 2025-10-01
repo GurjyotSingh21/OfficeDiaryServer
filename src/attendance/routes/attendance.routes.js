@@ -2,14 +2,28 @@ import express from 'express';
 import {
   checkIn,
   checkOut,
-  getWorkedHours
+  getWorkedHours, 
+  getMyHours,
+  getAdminHoursSummary,
+  getActiveSessionTimer,
+  getDailyAttendanceSummary,
+  getTodayStatus,
+  autoCheckOutExpiredSessions
 } from '../controllers/attendance.controller.js';
-import { requireAuth } from '../../auth/middlewares/auth.middleware.js';
+import { requireAuth, authenticateAdmin } from '../../auth/middlewares/auth.middleware.js';
 
 const router = express.Router();
-
+router.get('/my-hours', requireAuth, getMyHours);
+router.get('/admin/summary', requireAuth, authenticateAdmin, getAdminHoursSummary);
 router.post('/check-in', requireAuth, checkIn);
 router.post('/check-out', requireAuth, checkOut);
 router.get('/summary', requireAuth, getWorkedHours);
+router.get('/timer', requireAuth, getActiveSessionTimer); // ⏱️ Live timer
+router.get('/daily-summary', requireAuth, getDailyAttendanceSummary);
+router.get('/status', requireAuth, getTodayStatus);
+router.post('/auto-checkout', async (req, res) => {
+  await autoCheckOutExpiredSessions();
+  res.json({ message: 'Auto-checkout completed' });
+});
 
 export default router;

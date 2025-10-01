@@ -1,4 +1,19 @@
 import pool from '../../config/db.js';
+import db from '../../config/db.js';
+
+export const getUsernameById = async (id) => {
+  try {
+    const { rows } = await db.query(
+      'SELECT name, role FROM users WHERE id = $1 LIMIT 1',
+      [id]
+    );
+    return rows[0] || null; // returns { name, role } or null
+  } catch (err) {
+    console.error('DB error in getUsernameById:', err.message);
+    throw err;
+  }
+};
+
 
 // 🔍 Get full user profile by ID
 export const getUserById = async (userId) => {
@@ -11,7 +26,9 @@ export const getUserById = async (userId) => {
       currentaddress AS "currentAddress",
       permanentaddress AS "permanentAddress",
       milestonepic AS "milestonePic",
-      profilecompleted AS "profileCompleted"
+      profilecompleted AS "profileCompleted",
+      profilepic AS "profilepic",          
+      photoidurl AS "photoidurl" 
     FROM users
     WHERE id = $1
   `, [userId]);
@@ -27,7 +44,9 @@ export const updateUserProfile = async (userId, updates) => {
     currentAddress: 'currentaddress',
     permanentAddress: 'permanentaddress',
     milestonePic: 'milestonepic',
-    profileCompleted: 'profilecompleted'
+    profileCompleted: 'profilecompleted',
+    profilepic: 'profilepic',          
+    photoidurl: 'photoidurl'            
   };
 
   const fields = Object.keys(updates).filter(field => fieldMap[field]);

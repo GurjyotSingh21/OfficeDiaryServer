@@ -10,10 +10,11 @@ import {
   getCompletedTasks,
   getAllTodoTasks,
   getAllInProgressTasks,
-  getAllCompletedTasks
+  getAllCompletedTasks,
+  deleteTask
 } from '../controllers/task.controller.js';
 
-import { requireAuth } from '../../auth/middlewares/auth.middleware.js';
+import { requireAuth, authenticateAdmin } from '../../auth/middlewares/auth.middleware.js';
 import { allowRoles } from '../../auth/middlewares/role.middleware.js';
 const router = express.Router();
 
@@ -41,4 +42,5 @@ router.get('/completed', requireAuth, getCompletedTasks);
 router.get('/admin/todo', requireAuth, allowRoles(['admin', 'CEO']), getAllTodoTasks);
 router.get('/admin/in-progress', requireAuth, allowRoles(['admin', 'CEO']), getAllInProgressTasks);
 router.get('/admin/completed', requireAuth, allowRoles(['admin', 'CEO']), getAllCompletedTasks);
+router.delete('/:taskId', requireAuth, authenticateAdmin, deleteTask);
 export default router;

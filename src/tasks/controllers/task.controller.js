@@ -184,3 +184,14 @@ export const getAllCompletedTasks = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+import { deleteTaskService } from '../services/task.service.js';
+
+export const deleteTask = async (req, res) => {
+  try {
+    const { taskId } = req.params;
+    await deleteTaskService(taskId);
+    res.json({ message: 'Task deleted successfully' });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};

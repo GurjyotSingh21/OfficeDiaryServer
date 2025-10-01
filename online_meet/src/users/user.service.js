@@ -1,11 +1,10 @@
-import userModel from "./user.model.js"
+// src/users/user.service.js
+import { findUserByUsername, findParticipantsByMeeting } from "./user.model.js";
 
-async function listUsers() {
-  return await userModel.getAllUsers();
+export async function getUserByUsername(username) {
+  return await findUserByUsername(username);
 }
 
-async function getUser(id) {
-  return await userModel.getUserById(id);
+export async function getParticipants(meetingId) {
+  return await findParticipantsByMeeting(meetingId);
 }
-
-export default { listUsers, getUser };

@@ -1,26 +1,28 @@
-import express from 'express';
+// src/auth/auth.controller.js
+import express from "express";
+import { login, signup } from "./auth.service.js";
+
 const router = express.Router();
-import * as authService from './auth.service.js';
 
 // Signup route
-router.post('/signup', async (req, res) => {
-  const { username, password } = req.body;
+router.post("/signup", async (req, res, next) => {
   try {
-    const user = await authService.signup(username, password);
-    res.status(201).json({ message: 'User created', user });
+    const { username, password } = req.body;
+    const token = await signup(username, password);
+    res.status(201).json({ success: true, token });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    next(err);
   }
 });
 
 // Login route
-router.post('/login', async (req, res) => {
-  const { username, password } = req.body;
+router.post("/login", async (req, res, next) => {
   try {
-    const { user, token } = await authService.login(username, password);
-    res.json({ user, token });
+    const { username, password } = req.body;
+    const token = await login(username, password);
+    res.json({ success: true, token });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    next(err);
   }
 });
 

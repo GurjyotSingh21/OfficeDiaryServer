@@ -12,17 +12,8 @@ const pool = new Pool({
   pool_mode: 'session',
   ssl: { rejectUnauthorized: false },
   lookup: (hostname, options, callback) => {
-    dns.lookup(hostname, { family: 4 }, callback); // 👈 Force IPv4
+    dns.lookup(hostname, { family: 4 }, callback);
   },
 });
 
 export default pool;
-// import pkg from 'pg';
-// const { Pool } = pkg;
-
-// const pool = new Pool({
-//   connectionString: process.env.SUPABASE_DB_URL,
-//   ssl: { rejectUnauthorized: false },
-// });
-
-// export default pool;

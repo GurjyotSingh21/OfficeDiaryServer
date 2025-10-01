@@ -43,18 +43,34 @@ export const endBreak = async (req, res) => {
   const userId = req.user.id;
 
   try {
+    // End the break
     const result = await db.query(`
       UPDATE breaks
       SET break_end = NOW()
       WHERE user_id = $1 AND break_end IS NULL AND created_at = CURRENT_DATE
-      RETURNING *
+      RETURNING break_start, break_end
     `, [userId]);
 
     if (result.rowCount === 0) {
       return res.status(400).json({ success: false, message: 'No active break to end' });
     }
 
-    res.json({ success: true, message: 'Break ended', break: result.rows[0] });
+    const { break_start, break_end } = result.rows[0];
+    const durationMs = new Date(break_end) - new Date(break_start);
+    const durationMinutes = Math.floor(durationMs / 60000);
+
+    if (durationMinutes > 60) {
+      return res.status(400).json({
+        success: false,
+        message: `Break too long (${durationMinutes} min). Max allowed is 60 min.`
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Break ended',
+      durationMinutes
+    });
   } catch (err) {
     console.error('End break error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to end break' });
@@ -109,14 +125,14 @@ export const getAllBreakUsageToday = async (req, res) => {
         u.id,
         u.name,
         u.role,
-        SUM(EXTRACT(EPOCH FROM (b.end_time - b.start_time)) / 60) AS totalBreakMinutes
+        ROUND(SUM(EXTRACT(EPOCH FROM (b.break_end - b.break_start)) / 60), 2) AS totalBreakMinutes
       FROM users u
       JOIN breaks b ON u.id = b.user_id
-      WHERE DATE(b.start_time) = CURRENT_DATE
-        AND b.end_time IS NOT NULL
+      WHERE DATE(b.break_start) = CURRENT_DATE
+        AND b.break_end IS NOT NULL
         AND u.role != 'admin'
       GROUP BY u.id, u.name, u.role
-      HAVING SUM(EXTRACT(EPOCH FROM (b.end_time - b.start_time)) / 60) > 0;
+      HAVING SUM(EXTRACT(EPOCH FROM (b.break_end - b.break_start)) / 60) > 0;
     `);
 
     res.json({ success: true, data: result.rows });
@@ -125,5 +141,6 @@ export const getAllBreakUsageToday = async (req, res) => {
     res.status(500).json({ success: false, message: 'Error fetching break usage' });
   }
 };
+
 
 

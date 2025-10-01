@@ -1,5 +1,10 @@
-import { applyLeave, fetchedLeaveById, fetchedAllLeaves, changeLeaveStatus, removeLeave } from '../service/leave.service.js';
-
+import {
+  applyLeave,
+  fetchedLeaveById,
+  fetchedAllLeaves,
+  changeLeaveStatus,
+  removeLeave,
+} from "../service/leave.service.js";
 
 export const applyForLeave = async (req, res) => {
   try {
@@ -11,14 +16,14 @@ export const applyForLeave = async (req, res) => {
       leave_type,
       start_date,
       end_date,
-      reason
+      reason,
     } = req.body;
 
     const documentInfo = req.file
       ? {
           buffer: req.file.buffer,
           name: req.file.originalname,
-          mimetype: req.file.mimetype
+          mimetype: req.file.mimetype,
         }
       : null;
 
@@ -34,40 +39,42 @@ export const applyForLeave = async (req, res) => {
       documentInfo
     );
 
-    res.status(201).json({ message: 'Leave applied successfully', leave });
+    res.status(201).json({ message: "Leave applied successfully", leave });
   } catch (error) {
-    console.error('Error applying for leave:', error);
+    console.error("Error applying for leave:", error);
     res.status(500).json({ error: error.message });
   }
 };
-
 
 // Get Leave By Id (Only the user who applied)
 export const getLeaveByIdController = async (req, res) => {
-  try { 
-    const  { user_id }  = req.params;
-    const  {email}  = req.query;
+  try {
+    const { user_id } = req.params;
+    const { email } = req.query;
     const leave = await fetchedLeaveById(user_id, email);
     res.status(200).json({ leave });
   } catch (error) {
-    console.error('Error fetching leave by ID:', error);
+    console.error("Error fetching leave by ID:", error);
     res.status(500).json({ error: error.message });
   }
 };
-
 
 // Get All Leaves (Only Admin)
 export const getAllLeavesController = async (req, res) => {
   try {
-    const { role } = req.body; 
-    const leaves = await fetchedAllLeaves(role);
+    const user_role = req.user.role;
+    if(user_role !== "admin"){
+       res.status(403).json({
+        success: false,
+        message: " Your are not admin then you not authorized to see all leaves."
+       })
+    }
+    const leaves = await fetchedAllLeaves();
     res.status(200).json({ leaves });
-  }
-  catch (error) {
-    console.error('Error fetching all leaves:', error);
+  } catch (error) {
+    console.error("Error fetching all leaves:", error);
     res.status(500).json({ error: error.message });
   }
-
 };
 
 
@@ -76,28 +83,46 @@ export const getAllLeavesController = async (req, res) => {
 export const updateLeaveStatusController = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, role } = req.body;
-    const updatedLeave = await changeLeaveStatus(id, status, role);
-    res.status(200).json({ message: 'Leave status updated successfully', updatedLeave });
+    const approverRole = req.user.role; // Logged-in user's role
+    const  {status}  = req.body;
+
+    if(approverRole !== "admin"){
+      res.status(403).json({
+        success:false,
+        message: "You can't update the leave status."
+      })
+    }
+
+    //Update leave status
+    const updatedLeave = await changeLeaveStatus(id, status, { new: true });
+
+    res.status(200).json({ message: "Leave status updated successfully", updatedLeave });
   } catch (error) {
-    console.error('Error updating leave status:', error);
+    console.error("Error updating leave status:", error);
     res.status(500).json({ error: error.message });
   }
 };
 
-// Delete Leave (Only applied user or admin)  
+//Delete Leave (Only applied user or admin)
 export const deleteLeaveController = async (req, res) => {
   try {
-    const { user_id } = req.params;
-    const { role } = req.body;
-    
-    const deletedLeave = await removeLeave( user_id, role);
-    if (deletedLeave === 0) {
-    return res.status(404).json({ error: 'No leave records found for this user' });
-  }
-    res.status(200).json({ message: 'Leave deleted successfully', deletedLeave });
-  } catch (error) {
-    console.error('Error deleting leave:', error);
+    const loggedInUserId = req.user.id;
+    const {id} = req.params;
+    const role = req.user.role; // 'user' or 'admin'
+
+    if (role === "admin") {
+        const deletedLeave = await removeLeave(id);
+        return res
+          .status(200)
+          .json({ message: "Approved leave deleted by admin", deletedLeave });
+    } else {
+        return res
+          .status(403)
+          .json({ error: "Only admin can delete approved leave" });
+      }
+
+  } catch(error) {
+    console.error("Error deleting leave:", error);
     res.status(500).json({ error: error.message });
   }
 };

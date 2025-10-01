@@ -1,27 +1,29 @@
-import  bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
-import * as userModel from '../users/user.model.js';
+// src/auth/auth.service.js
+import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
+import db from "../config/db.js";
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret';
+const JWT_SECRET = process.env.JWT_SECRET || "supersecret";
 
-// Signup
-async function signup(username, password) {
-  const existing = await userModel.findByUsername(username);
-  if (existing) throw new Error('Username already exists');
-  const hash = await bcrypt.hash(password, 10);
-  const user = await userModel.createUser(username, hash);
-  return user;
+export async function signup(username, password) {
+  const hashed = await bcrypt.hash(password, 10);
+  await db.query(
+    "INSERT INTO users (username, password) VALUES ($1, $2)",
+    [username, hashed]
+  );
+  return jwt.sign({ username }, JWT_SECRET, { expiresIn: "1d" });
 }
 
-// Login
-async function login(username, password) {
-  const user = await userModel.findByUsername(username);
-  if (!user) throw new Error('User not found');
+export async function login(username, password) {
+  const result = await db.query(
+    "SELECT * FROM users WHERE username = $1",
+    [username]
+  );
+  const user = result.rows[0];
+  if (!user) throw new Error("User not found");
+
   const match = await bcrypt.compare(password, user.password);
-  if (!match) throw new Error('Invalid password');
-  // Generate JWT
-  const token = jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: '1d' });
-  return { user, token };
-}
+  if (!match) throw new Error("Invalid credentials");
 
-export{ signup, login };
+  return jwt.sign({ username }, JWT_SECRET, { expiresIn: "1d" });
+}

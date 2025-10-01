@@ -1,9 +1,23 @@
-import { Router } from "express";
-import * as meetingController from "./meeting.controller.js";
+// src/meetings/meeting.route.js
+import express from "express";
+//import { v4 as uuidv4 } from "uuid";
 
-const router = Router();
+import {
+  createMeeting,
+  joinMeeting,
+  getMeetingDetails
+} from "./meeting.controller.js";
 
-router.post("/create", meetingController.createMeeting);
-router.post("/join", meetingController.joinMeeting);
+const router = express.Router();
+
+// Create a new meeting
+router.post("/create-meeting", createMeeting);
+
+
+// Join an existing meeting
+router.post("/:meetingId/join", joinMeeting);
+
+// Get meeting details
+router.get("/:meetingId", getMeetingDetails);
 
 export default router;

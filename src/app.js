@@ -18,7 +18,9 @@ import settingsRoutes from "./settings/routes/settings.routes.js";
 import userRoutes from "./users/routes/user.routes.js";
 //import testRoutes from './auth/routes/test.routes.js';
 //import progressReportRoutes from './prgress_report/routes/progress_report.route.js';
-
+import generalSettingsRoutes from './settings/routes/generalsettings.route.js';
+import payrollRecordsRoutes from "./payroll/routes/payrollRecords.routes.js"; 
+import deductionsalary from "./payroll/routes/payroll.routes.js";
 
 
 const app = express();
@@ -32,6 +34,9 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/admin/employees', employeeRoutes);
 app.use('/api/settings', attendanceStatusRoutes);
 app.use('/api/breaks', breakRoutes);
+app.use('/api/settings', generalSettingsRoutes);
+app.use('/api/payroll', payrollRecordsRoutes);
+app.use('/api/deduction', deductionsalary);
 
 
 //Health check

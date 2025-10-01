@@ -1,14 +1,29 @@
-// import express from "express";
-// //import userRoutes from "./users/user.controller.js"
-// import meetingRoutes from "./meetings/meeting.route.js";
+// src/app.js
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import routes from "./route.js";
+//import { errorHandler } from "./utils/errorHandler.js";
+
+dotenv.config();
+
+const app = express();
+
+app.use(cors());
+app.use(cors({
+  origin: "http://127.0.0.1:5500", 
+  credentials: true
+}));
+
+app.use(express.json());
 
 
-// const app = express();
-// app.use(express.json());
 
-// //app.use("/auth", authRoutes);
-// //app.use("/users", userRoutes);
-// app.use("/meetings", meetingRoutes);
 
-// export default app;
+// All API routes
+app.use("/api", routes);
 
+// Error handling middleware
+//app.use(errorHandler);
+
+export default app;

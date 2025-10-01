@@ -1,4 +1,4 @@
-import bcrypt from 'bcrypt';
+//import bcrypt from 'bcrypt';
 import {
   signupService,
   loginService,
@@ -46,12 +46,19 @@ export const login = async (req, res) => {
     const result = await loginService(email, password);
 
     if (result.resetRequired) {
-      return res.status(403).json(result);
+      return res.status(403).json(result); // still using 403 for reset
     }
 
-    res.json(result); // result includes token + user
+    res.json(result);
   } catch (err) {
-    res.status(401).json({ message: err.message });
+    if (err.message.includes("blocked")) {
+      return res.status(402).json({
+        success: false,
+        message: "Your account is blocked. Please contact admin."
+      });
+    }
+
+    res.status(401).json({ success: false, message: err.message });
   }
 };
 
