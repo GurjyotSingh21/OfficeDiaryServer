@@ -8,14 +8,11 @@ const router = express.Router();
 
 
 router.post("/add", requireAuth,authenticateUser, addSalary);
-router.put("/edit/:id", authenticateUser, editSalary);
-router.delete("/delete/:id", authenticateUser, deleteSalary);
+router.patch("/editsalary", authenticateUser, editSalary);
+router.delete("/delete/:user_id", authenticateUser, deleteSalary);
 router.get("/payslip/:user_id", authenticateUser, generateSalarySlipController);
 
-//router.post("/add", addSalary);
-router.put("/edit/:id", editSalary);
-router.delete("/delete/:id", deleteSalary);
-router.get("/payslip/:user_id", generateSalarySlipController);
 
 export default router;
+
 

@@ -62,8 +62,14 @@ export const getLeaveByIdController = async (req, res) => {
 // Get All Leaves (Only Admin)
 export const getAllLeavesController = async (req, res) => {
   try {
-    const { role } = req.params;
-    const leaves = await fetchedAllLeaves(role);
+    const user_role = req.user.role;
+    if(user_role !== "admin"){
+       res.status(403).json({
+        success: false,
+        message: " Your are not admin then you not authorized to see all leaves."
+       })
+    }
+    const leaves = await fetchedAllLeaves();
     res.status(200).json({ leaves });
   } catch (error) {
     console.error("Error fetching all leaves:", error);
@@ -71,46 +77,26 @@ export const getAllLeavesController = async (req, res) => {
   }
 };
 
+
+
 // Update Leave Status (Admin/Manager/HR/Team Lead)
 export const updateLeaveStatusController = async (req, res) => {
   try {
     const { id } = req.params;
     const approverRole = req.user.role; // Logged-in user's role
-    const { status } = req.body;
+    const  {status}  = req.body;
 
-    const leave = await leave_management.findById(id);
-    if (!leave) {
-      return res.status(404).json({ error: "Leave record not found" });
-    }
-
-    const applicant = await User.findById(leave.user_id);
-    if (!applicant) {
-      return res.status(404).json({ error: "Leave applicant not found" });
-    }
-
-    const applicantRole = applicant.role;
-
-    const roleHierarchy = {
-      employee: 1,
-      team_lead: 2,
-      manager: 3,
-      hr: 4,
-      admin: 5,
-    };
-
-    // Check if approver is higher than applicant
-    if (roleHierarchy[approverRole] <= roleHierarchy[applicantRole]) {
-      return res
-        .status(403)
-        .json({ error: "You are not authorized to update this leave status" });
+    if(approverRole !== "admin"){
+      res.status(403).json({
+        success:false,
+        message: "You can't update the leave status."
+      })
     }
 
     //Update leave status
-    const updatedLeave = await changeLeaveStatus(id, { status }, { new: true });
+    const updatedLeave = await changeLeaveStatus(id, status, { new: true });
 
-    res
-      .status(200)
-      .json({ message: "Leave status updated successfully", updatedLeave });
+    res.status(200).json({ message: "Leave status updated successfully", updatedLeave });
   } catch (error) {
     console.error("Error updating leave status:", error);
     res.status(500).json({ error: error.message });
@@ -121,37 +107,21 @@ export const updateLeaveStatusController = async (req, res) => {
 export const deleteLeaveController = async (req, res) => {
   try {
     const loggedInUserId = req.user.id;
+    const {id} = req.params;
     const role = req.user.role; // 'user' or 'admin'
 
-    const leave = await getLeaveByUserId(loggedInUserId); // You need to implement this
-
-    if (!leave) {
-      return res
-        .status(404)
-        .json({ error: "No leave record found for this user" });
-    }
-
-    if (leave.status !== "approved") {
-      const deletedLeave = await removeLeave(leave.id);
-      return res
-        .status(200)
-        .json({ message: "Leave deleted successfully", deletedLeave });
-    }
-
-    //If leave is approved, only admin can delete
-    if (leave.status === "approved") {
-      if (role === "admin") {
-        const deletedLeave = await removeLeave(leave.id);
+    if (role === "admin") {
+        const deletedLeave = await removeLeave(id);
         return res
           .status(200)
           .json({ message: "Approved leave deleted by admin", deletedLeave });
-      } else {
+    } else {
         return res
           .status(403)
           .json({ error: "Only admin can delete approved leave" });
       }
-    }
-  } catch (error) {
+
+  } catch(error) {
     console.error("Error deleting leave:", error);
     res.status(500).json({ error: error.message });
   }

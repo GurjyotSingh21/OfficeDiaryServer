@@ -5,10 +5,8 @@ import {
   updateLeaveStatus,
   deleteLeave,
 } from "../model/leave.model.js";
-import {uploadImage} from '../../utils/uploadImage.js'
+import { uploadImage } from "../../utils/uploadImage.js";
 import pool from "../../config/db.js";
-
- 
 
 export const applyLeave = async (
   user_id,
@@ -74,14 +72,9 @@ export const fetchedLeaveById = async (user_id, email_id) => {
     }
 
     //fetch leave by id
-    const leave = await getLeaveById(user_id, email_id);
+    const leave = await getLeaveById(user_id);
     if (!leave) {
       throw new Error("Leave request not found");
-    }
-
-    // check if the user is the one who applied for the leave
-    if (Number(leave.user_id) !== Number(user_id)) {
-      throw new Error("You are not authorized to view this leave request");
     }
 
     return leave;
@@ -92,35 +85,25 @@ export const fetchedLeaveById = async (user_id, email_id) => {
 };
 
 // Fetch All Leaves (Only Admin)
-export const fetchedAllLeaves = async (role) => {
+export const fetchedAllLeaves = async () => {
   try {
-    //validate role is admin
-    if (role !== "admin") {
-      throw new Error("Only admin can view all leave requests");
-    }
 
-    // fetch all leaves by admin only
     const leaves = await getAllLeaves();
     return leaves;
   } catch (error) {
     console.log("Error in fetchedAllLeaves service:", error);
-    throw error;
+    throw new Error("Error in Fetch all leaves by admin.");
   }
 };
 
 // Update Leave Status (Admin/Manager/HR/Team Lead)
-export const changeLeaveStatus = async (id, status, role) => {
+export const changeLeaveStatus = async (id, status) => {
   try {
     if (!id || !status) {
       throw new Error("Leave ID, status are required");
     }
 
-    // const allowedRoles = ["admin", "manager", "team_lead", "hr"];
-    // if (!allowedRoles.includes(role)) {
-    //   throw new Error("You are not authorized to update leave status");
-    // }
-
-    const updatedLeave = await updateLeaveStatus(id, status);
+    const updatedLeave = await updateLeaveStatus(status, id);
     if (!updatedLeave) {
       throw new Error("Leave request not found or status unchanged");
     }
@@ -132,38 +115,19 @@ export const changeLeaveStatus = async (id, status, role) => {
   }
 };
 
-export const removeLeave = async (user_id, role) => {
+export const removeLeave = async (id) => {
   try {
-    if (!user_id || !role) {
+    if (!id) {
       throw new Error("User ID and role are required");
     }
-
-    const { rows } = await pool.query(
-      "SELECT id, user_id FROM leave_management WHERE user_id = $1 LIMIT 1",
-      [user_id]
-    );
-    const leave = rows[0];
-
-    if (!leave) {
-      throw new Error("No leave request found for this user");
+    const deleted = await deleteLeave(id);
+    if (!deleted) {
+      throw new Error("Leave not found or already deleted");
     }
-
-    if (
-      role.toLowerCase() !== "admin" &&
-      Number(leave.user_id) !== Number(user_id)
-    ) {
-      throw new Error("You are not authorized to delete this leave request");
-    }
-
-    const { rows: deletedRows } = await pool.query(
-      "DELETE FROM leave_management WHERE id = $1 RETURNING *",
-      [leave.id]
-    );
-
-    return deletedRows[0];
+    // No need to access result.rows[0] after deletion
+    return { message: "Leave deleted successfully" };
   } catch (error) {
     console.error("Error in removeLeaveByUser service:", error.message);
     throw error;
   }
 };
-

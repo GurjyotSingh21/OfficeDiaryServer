@@ -65,24 +65,8 @@ export const createEmployeeSalary = async ({payload}) => {
 };
 
 // Edit Salary Record When any employee of the organisation is join the organisation
-export const updateEmployeeSalary = async (req, res) => {
+export const updateEmployeeSalary = async ({payload, deductDetails}) => {
   try {
-    const { name, email } = req.body;
-    if (!name || !email) {
-      return res.status(400).json({
-        success: false,
-        message: "Name and email are required to identify the user",
-      });
-    }
-
-    const id = await fetchUserIdByNameAndEmail(name, email);
-    if (!id) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
-    }
-
     const {
       user_id,
       basic_salary,
@@ -93,52 +77,39 @@ export const updateEmployeeSalary = async (req, res) => {
       pf,
       esi,
       tds,
-      period_month,
+      payroll_month,
       increment_salary,
       total_working_days,
       employee_present_days,
-    } = req.body;
+    } = payload;
 
+    const {missing_hours, expected_hour} = deductDetails;
     // Validate required fields
     if (
       !user_id ||
-      !basic_salary ||
-      !hra ||
-      !da ||
-      !other_allowance ||
-      !bonus_amount ||
-      !pf ||
-      !esi ||
-      !tds ||
-      !period_month ||
-      !increment_salary ||
-      !total_working_days ||
+      !basic_salary|| 
+      !hra|| 
+      !da|| 
+      !other_allowance|| 
+      !bonus_amount|| 
+      !pf|| 
+      !esi|| 
+      !tds|| 
+      !payroll_month|| 
+      !increment_salary|| 
+       !total_working_days|| 
       !employee_present_days
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "All fields are required",
-      });
+    ){  
+      throw new Error("All fields are required");
     }
 
     // Calculate attendance-based deduction
-    const per_day_salary = basic_salary / total_working_days;
-    const absent_days = total_working_days - employee_present_days;
+     const per_day_salary = basic_salary / expected_hour ;
+    const absent_days = missing_hours / 8;
     const attendance_deduction = per_day_salary * absent_days;
 
-    // Calculate gross and net salary
-    const gross_salary =
-      basic_salary +
-      hra +
-      da +
-      other_allowance +
-      bonus_amount +
-      increment_salary;
-    const total_deduction = pf + esi + tds + attendance_deduction;
-    const net_salary = gross_salary - total_deduction;
-
     // Construct payload
-    const payload = {
+    const payloadDb = {
       user_id,
       basic_salary,
       hra,
@@ -148,58 +119,107 @@ export const updateEmployeeSalary = async (req, res) => {
       pf,
       esi,
       tds,
-      period_month,
+      payroll_month,
       increment_salary,
       total_working_days,
       employee_present_days,
       attendance_deduction,
-      gross_salary,
-      net_salary,
     };
 
     // Call service
-    const result = await editEmployeeSalary(id, payload);
+    const result = await editEmployeeSalary(payloadDb);
 
-    return res.status(201).json({
-      success: true,
-      message: "Edited the employee salary",
-      data: result,
-    });
+    return result;
   } catch (err) {
     console.error("Salary update error:", err.message);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to edit employee salary",
-    });
+    throw new Error("Failed to update salary record");
   }
 };
 
-// Delete Salary Record When any employee left of the organisation
-export const deleteSalaryAccount = async (req, res) => {
-  try {
-    const { name, email, role } = req.body;
+// export const updateEmployeeSalary = async ({ payload, deductDetails }) => {
+//   try {
+//     const {
+//       user_id,
+//       basic_salary,
+//       hra,
+//       da,
+//       other_allowance,
+//       bonus_amount,
+//       pf,
+//       esi,
+//       tds,
+//       period_month,
+//       increment_salary,
+//       total_working_days,
+//       employee_present_days,
+//     } = payload;
 
-    if (!name || !email) {
-      return res.status(400).json({
-        success: false,
-        message: " All fields are required.",
-      });
+//     const {
+//       deduction = 0,
+//       final_salary = 0,
+//       missing_hours = 0,
+//       actual_hours = 0,
+//       expected_hour = 0
+//     } = deductDetails;
+
+//     if (
+//       !user_id || !basic_salary || !hra || !da || !other_allowance ||
+//       !bonus_amount || !pf || !esi || !tds || !period_month ||
+//       !increment_salary || !total_working_days || !employee_present_days
+//     ) {
+//       throw new Error("All fields are required");
+//     }
+
+//     const per_day_salary = expected_hour > 0 ? basic_salary / expected_hour : 0;
+//     const absent_days = missing_hours / 8;
+//     const attendance_deduction = per_day_salary * absent_days;
+
+//     const gross_salary =
+//       basic_salary + hra + da + other_allowance + bonus_amount + increment_salary;
+
+//     const total_deduction = pf + esi + tds + attendance_deduction;
+//     const net_salary = gross_salary - total_deduction;
+
+//     const payloadDb = {
+//       user_id,
+//       basic_salary,
+//       hra,
+//       da,
+//       other_allowance,
+//       bonus_amount,
+//       pf,
+//       esi,
+//       tds,
+//       period_month,
+//       increment_salary,
+//       total_working_days,
+//       employee_present_days,
+//       attendance_deduction,
+//       gross_salary,
+//       net_salary,
+//     };
+
+//     const result = await editEmployeeSalary(user_id, payloadDb);
+
+//     return result;
+//   } catch (err) {
+//     console.error("Salary update error:", err.message);
+//     throw new Error("Failed to update salary record");
+//   }
+// };
+
+// Delete Salary Record When any employee left of the organisation
+export const deleteSalaryAccount = async (user_id) => {
+  try {
+    if (!user_id) {
+      throw new Error("Id is decelared in  delete service ")
     }
 
-    const user_id = await fetchUserIdByNameAndEmail(name, email);
-
-    const result = await deleteSalaryAcc({ id: user_id });
-    res.status(200).json({
-      success: true,
-      message: "Salary account deleted successfully",
-      data: result,
-    });
+    const result = await deleteSalaryAcc(user_id );
+    return result;
   } catch (error) {
     console.error(error);
-    res.status(400).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    throw new Error("Can't delete  the employee salary account.")
   }
 };
 
@@ -217,6 +237,7 @@ export const generatePayslip = async (user_id) => {
     const salarySlip = {
       name: userDetails?.name || "N/A",
       email: userDetails?.email || "N/A",
+      phonnumber: userDetails?.phonenumber || "N/A",
       month: salaryData.period_month,
       basic: salaryData.basic,
       hra: salaryData.hra,

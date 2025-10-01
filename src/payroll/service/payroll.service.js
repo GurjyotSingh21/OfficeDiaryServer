@@ -12,9 +12,9 @@ const getWorkingDaysInMonth = (year, month) => {
 };
 
 
-export const deductionSalary = async ({ employee_id, base_salary, deduction_rate, total_work, period }) => {
+export const deductionSalary = async ({ user_id, base_salary, deduction_rate, actual_hours, period_month }) => {
   try {
-    if (!employee_id || !base_salary || !deduction_rate || !total_work || !period) {
+    if (!user_id || !base_salary || !deduction_rate || !actual_hours || !period_month) {
       throw new Error("All fields are required");
     }
 
@@ -22,22 +22,22 @@ export const deductionSalary = async ({ employee_id, base_salary, deduction_rate
       throw new Error("Deduction rate must be between 0 and 10");
     }
 
-    const [year, month] = period.split('-').map(Number);
+    const [year, month] = period_month.split('-').map(Number);
     const expected_hours = getWorkingDaysInMonth(year, month) * 8;
-    const missing_hours = Math.max(expected_hours - total_work, 0);
+    const missing_hours = Math.max(expected_hours - actual_hours, 0);
     const deduction_amount = (base_salary * deduction_rate / 100) * missing_hours;
     const final_salary = base_salary - deduction_amount;
 
     const salaryRecord = await createSalaryRecord(
-      employee_id,
+      user_id,
       base_salary,
       deduction_rate,
       expected_hours,
-      total_work,
+      actual_hours,
       missing_hours,
       deduction_amount,
       final_salary,
-      period
+      period_month
     );
 
     return {

@@ -1,4 +1,4 @@
--- DROP TABLE IF EXISTS payroll;
+ --DROP TABLE IF EXISTS payroll;
 
 CREATE TABLE payroll (
   id SERIAL PRIMARY KEY,
@@ -22,6 +22,10 @@ CREATE TABLE payroll (
   tds NUMERIC DEFAULT 0,
   professional_tax NUMERIC DEFAULT 0,
   other_deductions NUMERIC DEFAULT 0,
+  increment_salary NUMERIC DEFAULT 0,
+  total_working_days NUMERIC DEFAULT 0,
+  employee_present_days NUMERIC DEFAULT 0,
+  attendance_deduction NUMERIC DEFAULT 0,
 
   -- Salary Calculation
   gross_salary NUMERIC GENERATED ALWAYS AS (
