@@ -7,7 +7,8 @@ import {
   getAdminHoursSummary,
   getActiveSessionTimer,
   getDailyAttendanceSummary,
-  getTodayStatus
+  getTodayStatus,
+  autoCheckOutExpiredSessions
 } from '../controllers/attendance.controller.js';
 import { requireAuth, authenticateAdmin } from '../../auth/middlewares/auth.middleware.js';
 
@@ -20,5 +21,9 @@ router.get('/summary', requireAuth, getWorkedHours);
 router.get('/timer', requireAuth, getActiveSessionTimer); // ⏱️ Live timer
 router.get('/daily-summary', requireAuth, getDailyAttendanceSummary);
 router.get('/status', requireAuth, getTodayStatus);
+router.post('/auto-checkout', async (req, res) => {
+  await autoCheckOutExpiredSessions();
+  res.json({ message: 'Auto-checkout completed' });
+});
 
 export default router;

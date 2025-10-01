@@ -1,15 +1,16 @@
-import { createSalaryRecord } from "../model/payroll.model.js";
+import { createSalaryRecord } from "../models/payroll.model.js";
 
 const getWorkingDaysInMonth = (year, month) => {
   const date = new Date(year, month - 1, 1);
   let count = 0;
   while (date.getMonth() === month - 1) {
     const day = date.getDay();
-    if (day !== 0 && day !== 6) count++; // exclude Sunday (0) and Saturday (6)
+    if (day !== 0 && day !== 6) count++;
     date.setDate(date.getDate() + 1);
   }
   return count;
 };
+
 
 export const deductionSalary = async ({ employee_id, base_salary, deduction_rate, total_work, period }) => {
   try {

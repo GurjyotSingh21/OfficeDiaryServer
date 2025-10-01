@@ -8,6 +8,7 @@ import express from 'express';
 import authRoutes from './auth/routes/auth.routes.js';
 import swaggerUi from 'swagger-ui-express';
 import YAML from 'yamljs';
+import './jobs/autoCheckoutScheduler.js';
 
 
 dotenv.config();

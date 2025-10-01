@@ -21,10 +21,10 @@ export  const getAllLeaves = async () => {
 }
 
 
-export const updateLeaveStatus = async (status, user_id) => {
+export const updateLeaveStatus = async (user_id, status) => {
   const result = await pool.query(
     `UPDATE leave_management SET status = $1 WHERE user_id = $2 RETURNING *`,
-    [status, user_id]
+    [user_id, status]
   );
   return result.rows[0];
 };

@@ -20,6 +20,27 @@ const calculateDuration = (checkIn, checkOut) => {
 };
 import pool from '../../config/db.js';
 
+export const autoCheckOutExpiredSessions = async () => {
+  try {
+    const now = new Date();
+
+    const { rows } = await pool.query(
+      `UPDATE attendance
+       SET check_out = $1
+       WHERE check_out IS NULL
+         AND $1 - check_in >= interval '9 hours'
+       RETURNING id, user_id, check_in, check_out`,
+      [now]
+    );
+
+    console.log(`✅ Auto-checked out ${rows.length} sessions`);
+  } catch (err) {
+    console.error('Auto-checkout job error:', err.message);
+  }
+};
+
+
+
 export const getTodayStatus = async (req, res) => {
   const userId = req.user.id;
 
@@ -155,9 +176,8 @@ export const checkOut = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    // Get latest active session
     const { rows } = await pool.query(
-      `SELECT id, check_in FROM attendance
+      `SELECT id FROM attendance
        WHERE user_id = $1 AND check_out IS NULL
        ORDER BY id DESC LIMIT 1`,
       [userId]
@@ -167,31 +187,15 @@ export const checkOut = async (req, res) => {
       return res.status(400).json({ message: 'No active session found' });
     }
 
-    const { id, check_in } = rows[0];
+    const { id } = rows[0];
     const now = new Date();
-    const checkInTime = new Date(check_in);
-    const diffMs = now - checkInTime;
 
-    // Auto-checkout if 9+ hours passed
-    if (diffMs >= 9 * 3600000) {
-      const { rows: updated } = await pool.query(
-        `UPDATE attendance SET check_out = $1 WHERE id = $2 RETURNING *`,
-        [now, id]
-      );
+    const { rows: updated } = await pool.query(
+      `UPDATE attendance SET check_out = $1 WHERE id = $2 RETURNING *`,
+      [now, id]
+    );
 
-      const record = updated[0];
-      return res.json({
-        message: 'Auto-checked out after 9 hours',
-        record: {
-          ...record,
-          check_in: formatIST(record.check_in),
-          check_out: formatIST(record.check_out)
-        }
-      });
-    }
-
-    // Manual checkout
-    const record = await checkOutService(userId);
+    const record = updated[0];
     res.json({
       message: 'Checked out',
       record: {
@@ -204,6 +208,7 @@ export const checkOut = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+
 
 
 // 📊 GET /api/attendance/worked-hours?period=today|week|month
