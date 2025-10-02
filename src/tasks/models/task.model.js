@@ -57,9 +57,14 @@ export const updateTaskStatus = async (taskId, userId, newStatus) => {
 // Submit daily log
 export const submitTaskLog = async (taskId, userId, log) => {
   const result = await pool.query(
-    `UPDATE tasks SET daily_log = $1 WHERE id = $2 AND assigned_to = $3 RETURNING *`,
-    [log, taskId, userId]
+    `INSERT INTO task_logs (task_id, user_id, log)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (task_id, user_id, created_at)
+     DO UPDATE SET log = EXCLUDED.log
+     RETURNING *`,
+    [taskId, userId, log]
   );
-  if (result.rowCount === 0) throw new Error("Unauthorized or task not found");
   return result.rows[0];
 };
+
+

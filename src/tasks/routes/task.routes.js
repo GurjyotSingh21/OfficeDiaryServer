@@ -11,7 +11,8 @@ import {
   getAllTodoTasks,
   getAllInProgressTasks,
   getAllCompletedTasks,
-  deleteTask
+  deleteTask,
+  getTaskLogsController
 } from '../controllers/task.controller.js';
 
 import { requireAuth, authenticateAdmin } from '../../auth/middlewares/auth.middleware.js';
@@ -32,6 +33,7 @@ router.put('/status', requireAuth, updateTaskStatusController);
 
 // Daily log submission
 router.post('/log', requireAuth, submitTaskLogController);
+router.get('/logs', requireAuth, getTaskLogsController);
 
 // Employee dashboard tabs
 router.get('/todo', requireAuth, getTodoTasks);

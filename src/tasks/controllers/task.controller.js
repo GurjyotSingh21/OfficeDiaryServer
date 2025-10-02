@@ -15,8 +15,12 @@ export const createTaskController = async (req, res) => {
   try {
     const { title, description, priority, assignedTo, dueDate } = req.body;
     const assignedBy = req.user.id;
-    const assignedByName = req.user.name;
     const assignerRole = req.user.role;
+
+    if (assignedTo === assignedBy) {
+      return res.status(400).json({ message: 'Cannot assign task to yourself' });
+    }
+
     const targetUser = await findUserById(assignedTo);
     if (!targetUser) return res.status(404).json({ message: 'Target user not found' });
 
@@ -42,6 +46,7 @@ export const createTaskController = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+
 
 // Get tasks for logged-in user
 export const getMyTasks = async (req, res) => {
@@ -99,11 +104,12 @@ export const submitTaskLogController = async (req, res) => {
     const userId = req.user.id;
     const { taskId, log } = req.body;
     const updated = await submitTaskLog(taskId, userId, log);
-    res.json({ message: 'Log submitted', task: updated });
+    res.json({ message: 'Log submitted', entry: updated });
   } catch (err) {
     res.status(403).json({ message: err.message });
   }
 };
+
 export const getTodoTasks = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -191,6 +197,39 @@ export const deleteTask = async (req, res) => {
     const { taskId } = req.params;
     await deleteTaskService(taskId);
     res.json({ message: 'Task deleted successfully' });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+export const getTaskLogsController = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const role = req.user.role;
+
+    let result;
+
+    if (role === 'admin') {
+      result = await pool.query(`
+        SELECT 
+          t.id, t.title, t.daily_log, t.status, t.priority,
+          u1.name AS assigned_to_name,
+          u2.name AS assigned_by_name
+        FROM tasks t
+        LEFT JOIN users u1 ON t.assigned_to = u1.id
+        LEFT JOIN users u2 ON t.assigned_by = u2.id
+        WHERE t.daily_log IS NOT NULL
+        ORDER BY t.created_at DESC
+      `);
+    } else {
+      result = await pool.query(`
+        SELECT id, title, daily_log, status, priority
+        FROM tasks
+        WHERE assigned_to = $1 AND assigned_by = $1 AND daily_log IS NOT NULL
+        ORDER BY created_at DESC
+      `, [userId]);
+    }
+
+    res.json({ success: true, logs: result.rows });
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
