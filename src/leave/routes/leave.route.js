@@ -11,7 +11,6 @@ router.post('/apply', multer.uploadSingleFile, applyForLeave);
 router.get('/:user_id', getLeaveByIdController);
 router.get('/', requireAuth, getAllLeavesController);
 router.patch('/statusapproved/:id',requireAuth,authenticateUser,  updateLeaveStatusController);
-router.post('/deleteLeave/:id',requireAuth,authenticateUser, deleteLeaveController);
-
+router.delete('/delete/:id', requireAuth, authenticateUser, deleteLeaveController);
 export default router;
  
