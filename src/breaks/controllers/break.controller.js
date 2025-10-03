@@ -76,6 +76,7 @@ export const endBreak = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to end break' });
   }
 };
+
 export const getRemainingBreakTime = async (req, res) => {
   const userId = req.user.id;
 
@@ -99,6 +100,7 @@ export const getRemainingBreakTime = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch break time' });
   }
 };
+
 export const getBreakHistory = async (req, res) => {
   const userId = req.user.id;
 

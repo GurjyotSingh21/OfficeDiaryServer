@@ -209,24 +209,34 @@ export const getTaskLogsController = async (req, res) => {
 
     let result;
 
-    const baseQuery = `
-      SELECT 
-        t.id, t.title, t.daily_log, t.status, t.priority,
-        u1.name AS assigned_to_name,
-        u2.name AS assigned_by_name
-      FROM tasks t
-      LEFT JOIN users u1 ON t.assigned_to = u1.id
-      LEFT JOIN users u2 ON t.assigned_by = u2.id
-      WHERE t.daily_log IS NOT NULL
-    `;
-
     if (role === 'admin') {
-      result = await pool.query(`${baseQuery} ORDER BY t.created_at DESC`);
+      result = await pool.query(`
+        SELECT 
+          l.id, l.log AS daily_log, l.created_at,
+          t.title, t.status, t.priority,
+          u1.name AS assigned_to_name,
+          u2.name AS assigned_by_name
+        FROM task_logs l
+        JOIN tasks t ON l.task_id = t.id
+        LEFT JOIN users u1 ON t.assigned_to = u1.id
+        LEFT JOIN users u2 ON t.assigned_by = u2.id
+        ORDER BY l.created_at DESC
+      `);
     } else {
-      result = await pool.query(
-        `${baseQuery} AND t.assigned_to = $1 AND t.assigned_by != $1 ORDER BY t.created_at DESC`,
-        [userId]
-      );
+      result = await pool.query(`
+  SELECT 
+    l.id, l.log AS daily_log, l.created_at,
+    t.title, t.status, t.priority,
+    u1.name AS assigned_to_name,
+    u2.name AS assigned_by_name
+  FROM task_logs l
+  JOIN tasks t ON l.task_id = t.id
+  LEFT JOIN users u1 ON t.assigned_to = u1.id
+  LEFT JOIN users u2 ON t.assigned_by = u2.id
+  WHERE t.assigned_by = $1
+  ORDER BY l.created_at DESC
+`, [userId]);
+
     }
 
     res.json({ success: true, logs: result.rows });
