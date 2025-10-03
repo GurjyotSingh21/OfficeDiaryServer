@@ -201,6 +201,7 @@ export const deleteTask = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+
 export const getTaskLogsController = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -208,25 +209,24 @@ export const getTaskLogsController = async (req, res) => {
 
     let result;
 
+    const baseQuery = `
+      SELECT 
+        t.id, t.title, t.daily_log, t.status, t.priority,
+        u1.name AS assigned_to_name,
+        u2.name AS assigned_by_name
+      FROM tasks t
+      LEFT JOIN users u1 ON t.assigned_to = u1.id
+      LEFT JOIN users u2 ON t.assigned_by = u2.id
+      WHERE t.daily_log IS NOT NULL
+    `;
+
     if (role === 'admin') {
-      result = await pool.query(`
-        SELECT 
-          t.id, t.title, t.daily_log, t.status, t.priority,
-          u1.name AS assigned_to_name,
-          u2.name AS assigned_by_name
-        FROM tasks t
-        LEFT JOIN users u1 ON t.assigned_to = u1.id
-        LEFT JOIN users u2 ON t.assigned_by = u2.id
-        WHERE t.daily_log IS NOT NULL
-        ORDER BY t.created_at DESC
-      `);
+      result = await pool.query(`${baseQuery} ORDER BY t.created_at DESC`);
     } else {
-      result = await pool.query(`
-        SELECT id, title, daily_log, status, priority
-        FROM tasks
-        WHERE assigned_to = $1 AND assigned_by = $1 AND daily_log IS NOT NULL
-        ORDER BY created_at DESC
-      `, [userId]);
+      result = await pool.query(
+        `${baseQuery} AND t.assigned_to = $1 AND t.assigned_by != $1 ORDER BY t.created_at DESC`,
+        [userId]
+      );
     }
 
     res.json({ success: true, logs: result.rows });
@@ -234,3 +234,4 @@ export const getTaskLogsController = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+
