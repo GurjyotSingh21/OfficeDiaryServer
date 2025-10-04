@@ -56,16 +56,28 @@ export const updateTaskStatus = async (taskId, userId, newStatus) => {
 
 // Submit daily log
 export const submitTaskLog = async (taskId, userId, log) => {
+  const { rows } = await pool.query(
+    `SELECT 1 FROM task_logs
+     WHERE task_id = $1 AND user_id = $2 AND log_date = CURRENT_DATE`,
+    [taskId, userId]
+  );
+
+  if (rows.length) {
+    const err = new Error('Log already submitted today');
+    err.code = 'DUPLICATE_LOG';
+    throw err;
+  }
+
   const result = await pool.query(
     `INSERT INTO task_logs (task_id, user_id, log, log_date)
      VALUES ($1, $2, $3, CURRENT_DATE)
-     ON CONFLICT (task_id, user_id, log_date)
-     DO UPDATE SET log = EXCLUDED.log
      RETURNING *`,
     [taskId, userId, log]
   );
+
   return result.rows[0];
 };
+
 
 
 
