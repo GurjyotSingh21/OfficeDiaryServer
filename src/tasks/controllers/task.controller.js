@@ -126,12 +126,12 @@ export const submitTaskLogController = async (req, res) => {
     res.status(200).json({ message: 'Log submitted', entry: updated });
 
   } catch (err) {
-    if (err.code === 'DUPLICATE_LOG') {
-      return res.status(409).json({ message: err.message });
-    }
-
-    res.status(500).json({ message: 'Internal server error' });
+  console.error('❌ Log submission error:', err); // This will show full stack trace
+  if (err.code === 'DUPLICATE_LOG') {
+    return res.status(409).json({ message: err.message });
   }
+  res.status(500).json({ message: 'Internal server error' });
+}
 };
 
 
