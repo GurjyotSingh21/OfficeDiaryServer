@@ -69,7 +69,7 @@ export const submitTaskLog = async (taskId, userId, log) => {
   }
 
   const result = await pool.query(
-    `INSERT INTO task_logs (task_id, user_id, log, log_date)
+    `INSERT INTO task_logs (task_id, user_id, log)
      VALUES ($1, $2, $3, CURRENT_DATE)
      RETURNING *`,
     [taskId, userId, log]
