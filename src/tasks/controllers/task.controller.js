@@ -101,14 +101,40 @@ export const updateTaskStatusController = async (req, res) => {
 // Submit daily log
 export const submitTaskLogController = async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user?.id;
     const { taskId, log } = req.body;
+
+    // 📝 Validation
+    if (!taskId || !log) {
+      return res.status(400).json({ message: 'taskId and log are required' });
+    }
+
+    // 🔒 Role check: only assigned_to can submit
+    const { rows: taskRows } = await pool.query(
+      `SELECT assigned_to FROM tasks WHERE id = $1`,
+      [taskId]
+    );
+
+    if (!taskRows.length) {
+      return res.status(404).json({ message: 'Task not found' });
+    }
+
+    if (taskRows[0].assigned_to !== userId) {
+      return res.status(403).json({ message: 'You are not allowed to submit logs for this task' });
+    }
+
+    // ✅ Submit log
     const updated = await submitTaskLog(taskId, userId, log);
-    res.json({ message: 'Log submitted', entry: updated });
+
+    res.status(200).json({ message: 'Log submitted', entry: updated });
+
   } catch (err) {
-    res.status(403).json({ message: err.message });
+    res.status(500).json({ message: err.message });
   }
 };
+
+
+
 
 export const getTodoTasks = async (req, res) => {
   try {

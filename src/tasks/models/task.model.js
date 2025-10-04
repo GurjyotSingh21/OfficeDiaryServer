@@ -57,14 +57,16 @@ export const updateTaskStatus = async (taskId, userId, newStatus) => {
 // Submit daily log
 export const submitTaskLog = async (taskId, userId, log) => {
   const result = await pool.query(
-    `INSERT INTO task_logs (task_id, user_id, log)
-     VALUES ($1, $2, $3)
-     ON CONFLICT (task_id, user_id, created_at)
+    `INSERT INTO task_logs (task_id, user_id, log, log_date)
+     VALUES ($1, $2, $3, CURRENT_DATE)
+     ON CONFLICT (task_id, user_id, log_date)
      DO UPDATE SET log = EXCLUDED.log
      RETURNING *`,
     [taskId, userId, log]
   );
   return result.rows[0];
 };
+
+
 
 
