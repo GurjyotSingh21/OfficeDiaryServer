@@ -58,7 +58,7 @@ export const updateTaskStatus = async (taskId, userId, newStatus) => {
 export const submitTaskLog = async (taskId, userId, log) => {
   const { rows } = await pool.query(
     `SELECT 1 FROM task_logs
-     WHERE task_id = $1 AND user_id = $2 AND log_date = CURRENT_DATE`,
+     WHERE task_id = $1 AND user_id = $2 AND created_at::date = CURRENT_DATE`,
     [taskId, userId]
   );
 
@@ -70,7 +70,7 @@ export const submitTaskLog = async (taskId, userId, log) => {
 
   const result = await pool.query(
     `INSERT INTO task_logs (task_id, user_id, log)
-     VALUES ($1, $2, $3, CURRENT_DATE)
+     VALUES ($1, $2, $3)
      RETURNING *`,
     [taskId, userId, log]
   );
