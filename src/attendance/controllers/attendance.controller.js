@@ -15,14 +15,15 @@ const formatIST = (timestamp) => {
   return dayjs.utc(timestamp).tz('Asia/Kolkata').format('YYYY-MM-DD HH:mm:ss');
 };
 const calculateDuration = (checkIn, checkOut) => {
-  const end = checkOut || new Date();
-  return (end - checkIn) / 3600000; // hours
+  const start = dayjs.utc(checkIn);
+  const end = dayjs.utc(checkOut || new Date());
+  return end.diff(start, 'hour', true); // fractional hours
 };
 import pool from '../../config/db.js';
 
 export const autoCheckOutExpiredSessions = async () => {
   try {
-    const now = new Date();
+    const now = new Date(); // UTC
 
     const { rows } = await pool.query(
       `UPDATE attendance
@@ -154,6 +155,7 @@ export const getAdminHoursSummary = async (req, res) => {
 
 
 // 🕒 POST /api/attendance/check-in
+// ✅ Check-in
 export const checkIn = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -171,7 +173,7 @@ export const checkIn = async (req, res) => {
   }
 };
 
-// 🕔 POST /api/attendance/check-out
+// ✅ Check-out
 export const checkOut = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -188,7 +190,7 @@ export const checkOut = async (req, res) => {
     }
 
     const { id } = rows[0];
-    const now = new Date();
+    const now = new Date(); // UTC
 
     const { rows: updated } = await pool.query(
       `UPDATE attendance SET check_out = $1 WHERE id = $2 RETURNING *`,
@@ -201,7 +203,8 @@ export const checkOut = async (req, res) => {
       record: {
         ...record,
         check_in: formatIST(record.check_in),
-        check_out: formatIST(record.check_out)
+        check_out: formatIST(record.check_out),
+        worked_hours: calculateDuration(record.check_in, record.check_out).toFixed(2)
       }
     });
   } catch (err) {
@@ -209,22 +212,19 @@ export const checkOut = async (req, res) => {
   }
 };
 
-
-
-// 📊 GET /api/attendance/worked-hours?period=today|week|month
+// ✅ Worked hours summary
 export const getWorkedHours = async (req, res) => {
   try {
     const userId = req.user.id;
     const { period } = req.query;
     const summary = await workedHoursService(userId, period);
 
-    // Optional: format timestamps inside summary if present
-const formattedSummary = summary.map(entry => ({
-  ...entry,
-  check_in: formatIST(entry.check_in),
-  check_out: formatIST(entry.check_out)
-}));
-
+    const formattedSummary = summary.map(entry => ({
+      ...entry,
+      check_in: formatIST(entry.check_in),
+      check_out: formatIST(entry.check_out),
+      worked_hours: calculateDuration(entry.check_in, entry.check_out).toFixed(2)
+    }));
 
     res.json({ summary: formattedSummary });
   } catch (err) {

@@ -233,7 +233,7 @@ export const getTaskLogsController = async (req, res) => {
   JOIN tasks t ON l.task_id = t.id
   LEFT JOIN users u1 ON t.assigned_to = u1.id
   LEFT JOIN users u2 ON t.assigned_by = u2.id
-  WHERE t.assigned_by = $1
+  WHERE t.assigned_by = $1 OR t.assigned_to = $1
   ORDER BY l.created_at DESC
 `, [userId]);
 
