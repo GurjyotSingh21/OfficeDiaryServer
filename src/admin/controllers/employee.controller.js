@@ -8,6 +8,7 @@ export const getEmployeeListWithStatus = async (req, res) => {
         u.name,
         u.role,
         u.profilepic,
+        u.phonenumber AS "phoneNumber",
         u.is_blocked,
         CASE 
         WHEN u.is_blocked = true THEN 'Blocked'

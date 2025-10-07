@@ -26,8 +26,18 @@ export const profileCompletionSchema = Joi.object({
   profilepic: Joi.string()
     .uri()
     .message('Profile photo must be a valid image URL')
-    .required()
+    .required(),
+
+   dateOfBirth: Joi.date()
+  .iso()
+  .required()
+  .messages({
+    'date.base': 'Date of birth must be a valid date',
+    'date.format': 'Date of birth must be in YYYY-MM-DD format',
+    'any.required': 'Date of birth is required'
+  })
 });
+
 
 export const profileUpdateSchema = Joi.object({
   phoneNumber: Joi.string()
