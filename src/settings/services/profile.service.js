@@ -28,13 +28,16 @@ export const getUserById = async (userId) => {
       milestonepic AS "milestonePic",
       profilecompleted AS "profileCompleted",
       profilepic AS "profilepic",          
-      photoidurl AS "photoidurl" 
+      photoidurl AS "photoidurl",
+      date_of_birth AS "dateOfBirth",
+      created_at AS "dateOfJoining"
     FROM users
     WHERE id = $1
   `, [userId]);
 
   return result.rows[0];
 };
+
 
 // ✏️ Update user profile with controlled fields
 export const updateUserProfile = async (userId, updates) => {
@@ -45,11 +48,24 @@ export const updateUserProfile = async (userId, updates) => {
     permanentAddress: 'permanentaddress',
     milestonePic: 'milestonepic',
     profileCompleted: 'profilecompleted',
-    profilepic: 'profilepic',          
-    photoidurl: 'photoidurl'            
+    profilepic: 'profilepic',
+    photoidurl: 'photoidurl',
+    dateOfBirth: 'date_of_birth' // allowed only during profile completion
   };
 
   const fields = Object.keys(updates).filter(field => fieldMap[field]);
+
+  // Prevent editing dateOfBirth if profile is already completed
+  if (fields.includes('dateOfBirth')) {
+    const { rows } = await pool.query(
+      `SELECT profilecompleted FROM users WHERE id = $1`,
+      [userId]
+    );
+    if (rows[0]?.profilecompleted) {
+      fields.splice(fields.indexOf('dateOfBirth'), 1); // remove if already completed
+    }
+  }
+
   const values = fields.map(field => updates[field]);
 
   if (fields.length === 0) return getUserById(userId);
@@ -63,3 +79,4 @@ export const updateUserProfile = async (userId, updates) => {
   const result = await pool.query(query, [...values, userId]);
   return result.rows[0];
 };
+

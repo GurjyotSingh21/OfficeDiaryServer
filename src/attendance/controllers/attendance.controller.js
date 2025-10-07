@@ -21,6 +21,11 @@ const calculateDuration = (checkIn, checkOut) => {
 };
 import pool from '../../config/db.js';
 
+const toIST = (utcString) => {
+  const utcDate = new Date(utcString);
+  return new Date(utcDate.getTime() + 19800000).toISOString(); // +5.5 hrs
+};
+
 export const autoCheckOutExpiredSessions = async () => {
   try {
     const now = new Date(); // UTC
@@ -34,11 +39,23 @@ export const autoCheckOutExpiredSessions = async () => {
       [now]
     );
 
+    const converted = rows.map((row) => ({
+      ...row,
+      check_in: toIST(row.check_in),
+      check_out: toIST(row.check_out),
+    }));
+
     console.log(`✅ Auto-checked out ${rows.length} sessions`);
+    console.log(converted); // Optional: log IST times
+
+    // If you're returning this via API:
+    // res.json({ message: 'Auto-checkout complete', entries: converted });
+
   } catch (err) {
     console.error('Auto-checkout job error:', err.message);
   }
 };
+
 
 
 

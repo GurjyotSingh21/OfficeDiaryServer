@@ -44,11 +44,15 @@ export const getProfile = async (req, res) => {
       milestonePic: user.milestonePic || '',
       profileCompleted: user.profileCompleted || false,
       phoneVerified: user.phoneVerified || false,
+      dateOfBirth: user.dateOfBirth || '',
+      dateOfJoining: user.dateOfJoining || ''
+
     });
   } catch (err) {
     res.status(500).json({ message: 'Failed to fetch profile' });
   }
 };
+
 
 
 // 🧩 POST /api/profile/complete
@@ -62,9 +66,10 @@ export const completeProfile = async (req, res) => {
     permanentAddress,
     photoidurl,
     profilepic,
+    dateOfBirth
   } = req.body;
-  const userId = req.user.id;
 
+  const userId = req.user.id;
   const existing = await getUserById(userId);
   if (existing.profileCompleted) {
     return res.status(400).json({ message: "Profile already completed" });
@@ -76,11 +81,13 @@ export const completeProfile = async (req, res) => {
     permanentAddress,
     photoidurl,
     profilepic,
+    date_of_birth: dateOfBirth,
     profileCompleted: true
   });
 
   res.json({ message: "Profile completed successfully" });
 };
+
 
 // ✏️ PATCH /api/profile/edit
 export const updateProfile = async (req, res) => {
