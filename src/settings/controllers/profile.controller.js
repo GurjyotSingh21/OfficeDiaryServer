@@ -5,6 +5,21 @@ import { getUsernameById } from '../services/profile.service.js';
 //import { validate as isUUID } from 'uuid';
 
 const otpStore = {}; 
+const generateEmployeeId = ({ name, dateOfBirth, dateOfJoining, userId }) => {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .map(word => word[0].toUpperCase())
+    .join('');
+
+  const dob = new Date(dateOfBirth);
+  const doj = new Date(dateOfJoining);
+
+  const dobCode = `${dob.getDate()}${dob.getMonth() + 1}`;
+  const dojCode = `${doj.getDate()}${doj.getMonth() + 1}`;
+
+  return `${initials}${dobCode}${dojCode}${userId}`;
+};
 
 export const getUsernameController = async (req, res) => {
   try {
@@ -45,8 +60,8 @@ export const getProfile = async (req, res) => {
       profileCompleted: user.profileCompleted || false,
       phoneVerified: user.phoneVerified || false,
       dateOfBirth: user.dateOfBirth || '',
-      dateOfJoining: user.dateOfJoining || ''
-
+      dateOfJoining: user.dateOfJoining || '',
+      employeeId: user.employee_id || ''
     });
   } catch (err) {
     res.status(500).json({ message: 'Failed to fetch profile' });
@@ -75,6 +90,13 @@ export const completeProfile = async (req, res) => {
     return res.status(400).json({ message: "Profile already completed" });
   }
 
+  const employeeId = generateEmployeeId({
+    name: existing.name,
+    dateOfBirth,
+    dateOfJoining: existing.dateOfJoining,
+    userId
+  });
+
   await updateUserProfile(userId, {
     phoneNumber,
     currentAddress,
@@ -82,11 +104,13 @@ export const completeProfile = async (req, res) => {
     photoidurl,
     profilepic,
     date_of_birth: dateOfBirth,
-    profileCompleted: true
+    profileCompleted: true,
+    employee_id: employeeId
   });
 
-  res.json({ message: "Profile completed successfully" });
+  res.json({ message: "Profile completed successfully", employeeId });
 };
+
 
 
 // ✏️ PATCH /api/profile/edit

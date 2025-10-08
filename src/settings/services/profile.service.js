@@ -30,13 +30,15 @@ export const getUserById = async (userId) => {
       profilepic AS "profilepic",          
       photoidurl AS "photoidurl",
       date_of_birth AS "dateOfBirth",
-      created_at AS "dateOfJoining"
+      created_at AS "dateOfJoining",
+      employee_id AS "employee_id"
     FROM users
     WHERE id = $1
   `, [userId]);
 
   return result.rows[0];
 };
+
 
 
 // ✏️ Update user profile with controlled fields
@@ -50,7 +52,9 @@ export const updateUserProfile = async (userId, updates) => {
     profileCompleted: 'profilecompleted',
     profilepic: 'profilepic',
     photoidurl: 'photoidurl',
-    dateOfBirth: 'date_of_birth' // allowed only during profile completion
+    dateOfBirth: 'date_of_birth', // allowed only during profile completion
+    employeeId: 'employee_id'
+
   };
 
   const fields = Object.keys(updates).filter(field => fieldMap[field]);
