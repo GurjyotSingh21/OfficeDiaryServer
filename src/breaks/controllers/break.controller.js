@@ -127,6 +127,7 @@ export const getAllBreakUsageToday = async (req, res) => {
         u.id,
         u.name,
         u.role,
+        u.profilepic,
         ROUND(SUM(EXTRACT(EPOCH FROM (b.break_end - b.break_start)) / 60), 2) AS totalBreakMinutes
       FROM users u
       JOIN breaks b ON u.id = b.user_id

@@ -18,6 +18,7 @@ SELECT
   u.id,
   u.name,
   u.role,
+  u.profilepic,
   (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockintime,
 CASE 
   WHEN (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::time < '09:55:00' THEN 'early_clockin'
@@ -53,6 +54,7 @@ export const getClockedOutEmployees = async (req, res) => {
   u.id,
   u.name,
   u.role,
+  u.profilepic,
   (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockintime,
   (a.check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockouttime,
   CASE 
@@ -86,7 +88,7 @@ WHERE DATE(a.check_in) = CURRENT_DATE
 export const getNotClockedInEmployees = async (req, res) => {
   try {
     const result = await db.query(`
-      SELECT u.id, u.name, u.role
+      SELECT u.id, u.name, u.role, u.profilepic
       FROM users u
       WHERE u.role != 'admin'
         AND NOT EXISTS (
