@@ -67,7 +67,7 @@ export const updateUserProfile = async (userId, updates) => {
         [userId]
       );
       if (rows[0]?.profilecompleted) {
-        fields.splice(fields.indexOf('dateOfBirth'), 1); // ❌ block only if not completing profile
+        fields.splice(fields.indexOf('dateOfBirth'), 1);
       }
     }
   }
@@ -85,4 +85,6 @@ export const updateUserProfile = async (userId, updates) => {
   const result = await pool.query(query, [...values, userId]);
   return result.rows[0];
 };
+
+
 
