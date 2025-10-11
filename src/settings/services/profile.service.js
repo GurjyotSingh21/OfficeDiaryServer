@@ -52,21 +52,23 @@ export const updateUserProfile = async (userId, updates) => {
     profileCompleted: 'profilecompleted',
     profilepic: 'profilepic',
     photoidurl: 'photoidurl',
-    dateOfBirth: 'date_of_birth', // allowed only during profile completion
+    dateOfBirth: 'date_of_birth',
     employeeId: 'employee_id'
-
   };
 
   const fields = Object.keys(updates).filter(field => fieldMap[field]);
 
-  // Prevent editing dateOfBirth if profile is already completed
+  // ✅ Allow dateOfBirth only during profile completion
   if (fields.includes('dateOfBirth')) {
-    const { rows } = await pool.query(
-      `SELECT profilecompleted FROM users WHERE id = $1`,
-      [userId]
-    );
-    if (rows[0]?.profilecompleted) {
-      fields.splice(fields.indexOf('dateOfBirth'), 1); // remove if already completed
+    const isCompletingProfile = updates.profileCompleted === true;
+    if (!isCompletingProfile) {
+      const { rows } = await pool.query(
+        `SELECT profilecompleted FROM users WHERE id = $1`,
+        [userId]
+      );
+      if (rows[0]?.profilecompleted) {
+        fields.splice(fields.indexOf('dateOfBirth'), 1); // ❌ block only if not completing profile
+      }
     }
   }
 
