@@ -98,14 +98,14 @@ export const completeProfile = async (req, res) => {
   });
 
   await updateUserProfile(userId, {
-    phoneNumber,
-    currentAddress,
-    permanentAddress,
-    photoidurl,
-    profilepic,
-    date_of_birth: dateOfBirth,
-    profileCompleted: true,
-    employee_id: employeeId
+  phoneNumber,
+  currentAddress,
+  permanentAddress,
+  photoidurl,
+  profilepic,
+  dateOfBirth,                     // ✅ matches fieldMap
+  profileCompleted: true,
+  employeeId  
   });
 
   res.json({ message: "Profile completed successfully", employeeId });
