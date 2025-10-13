@@ -3,8 +3,61 @@ import { getUserById, updateUserProfile } from '../services/profile.service.js';
 import { profileUpdateSchema, profileCompletionSchema } from '../validators/profile.validator.js';
 import { getUsernameById } from '../services/profile.service.js';
 //import { validate as isUUID } from 'uuid';
+import { sendOtpViaFast2SMS } from '../services/smsService.js';
 
-const otpStore = {}; 
+
+const otpStore = new Map();
+
+// 📲 POST /api/profile/send-otp
+export const sendOtp = async (req, res) => {
+  const { phoneNumber } = req.body;
+  const otp = Math.floor(100000 + Math.random() * 900000);
+
+  otpStore.set(phoneNumber, {
+    code: otp,
+    expiresAt: Date.now() + 5 * 60 * 1000 // 5 minutes
+  });
+
+const success = await sendOtpViaFast2SMS(phoneNumber, otp.toString());
+
+if (success) {
+  return res.json({ message: 'OTP sent successfully' });
+}
+
+res.json({ message: 'OTP generated, but SMS failed. Please try again.' });
+
+};
+
+
+
+// 📲 POST /api/profile/verify-otp
+export const verifyOtp = async (req, res) => {
+  const { phoneNumber, otp } = req.body;
+  const entry = otpStore.get(phoneNumber);
+
+  if (!entry) {
+    return res.status(400).json({ message: 'No OTP found for this number' });
+  }
+
+  if (Date.now() > entry.expiresAt) {
+    otpStore.delete(phoneNumber);
+    return res.status(410).json({ message: 'OTP expired. Please request a new one.' });
+  }
+
+  if (entry.code !== parseInt(otp)) {
+    return res.status(401).json({ message: 'Invalid OTP. Please try again.' });
+  }
+
+  await updateUserProfile(req.user.id, { phoneVerified: true });
+  otpStore.delete(phoneNumber);
+  res.json({ message: 'Phone verified successfully' });
+};
+
+
+
+
+
+
 const generateEmployeeId = ({ name, dateOfBirth, dateOfJoining, userId }) => {
   const initials = name
     .trim()
@@ -271,30 +324,3 @@ export const uploadPhotoId = async (req, res) => {
   }
 };
 
-// 📲 POST /api/profile/send-otp
-export const sendOtp = async (req, res) => {
-  const { phoneNumber } = req.body;
-
-  const otp = Math.floor(100000 + Math.random() * 900000);
-  otpStore[phoneNumber] = otp;
-
-  // ✅ Return OTP in response for frontend testing
-  res.json({
-    message: 'OTP sent successfully',
-    otp: otp.toString() // expose for testing
-  });
-};
-
-
-// 📲 POST /api/profile/verify-otp
-export const verifyOtp = async (req, res) => {
-  const { phoneNumber, otp } = req.body;
-  if (otpStore[phoneNumber] !== parseInt(otp)) {
-    return res.status(400).json({ message: 'Invalid OTP' });
-  }
-
-  await updateUserProfile(req.user.id, { phoneVerified: true });
-  delete otpStore[phoneNumber];
-
-  res.json({ message: 'Phone verified' });
-};
