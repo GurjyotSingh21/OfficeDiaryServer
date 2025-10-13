@@ -7,6 +7,7 @@ import {
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import timezone from 'dayjs/plugin/timezone.js';
+import pool from '../../config/db.js';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -14,47 +15,45 @@ dayjs.extend(timezone);
 const formatIST = (timestamp) => {
   return dayjs.utc(timestamp).tz('Asia/Kolkata').format('YYYY-MM-DD HH:mm:ss');
 };
-const calculateDuration = (checkIn, checkOut) => {
-  const start = dayjs.utc(checkIn);
-  const end = dayjs.utc(checkOut || new Date());
-  return end.diff(start, 'hour', true); // fractional hours
-};
-import pool from '../../config/db.js';
-
-const toIST = (utcString) => {
-  const utcDate = new Date(utcString);
-  return new Date(utcDate.getTime() + 19800000).toISOString(); // +5.5 hrs
-};
 
 export const autoCheckOutExpiredSessions = async () => {
   try {
-    const now = new Date(); // UTC
+    // ✅ Get current IST time
+    const nowIST = dayjs().tz('Asia/Kolkata');
+
+    // ✅ Get IST 9 hours ago
+    const thresholdIST = nowIST.subtract(9, 'hour');
+
+    // ✅ Convert threshold to UTC for DB comparison
+    const thresholdUTC = thresholdIST.utc().toDate();
 
     const { rows } = await pool.query(
       `UPDATE attendance
        SET check_out = $1
        WHERE check_out IS NULL
-         AND $1 - check_in >= interval '9 hours'
+         AND check_in <= $2
        RETURNING id, user_id, check_in, check_out`,
-      [now]
+      [nowIST.utc().toDate(), thresholdUTC]
     );
 
+    // ✅ Convert timestamps to IST for response/logs
     const converted = rows.map((row) => ({
       ...row,
-      check_in: toIST(row.check_in),
-      check_out: toIST(row.check_out),
+      check_in: formatIST(row.check_in),
+      check_out: formatIST(row.check_out),
     }));
 
     console.log(`✅ Auto-checked out ${rows.length} sessions`);
-    console.log(converted); // Optional: log IST times
+    console.log(converted);
 
-    // If you're returning this via API:
-    // res.json({ message: 'Auto-checkout complete', entries: converted });
+    // Optional: return via API
+    // return converted;
 
   } catch (err) {
-    console.error('Auto-checkout job error:', err.message);
+    console.error('❌ Auto-checkout job error:', err.message);
   }
 };
+
 
 
 
