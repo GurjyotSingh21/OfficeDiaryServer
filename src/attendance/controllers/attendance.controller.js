@@ -8,6 +8,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import timezone from 'dayjs/plugin/timezone.js';
 import pool from '../../config/db.js';
+import { formatDuration } from '../../utils/time.js';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -55,7 +56,122 @@ export const autoCheckOutExpiredSessions = async () => {
 };
 
 
+export const calculateOfflineTime = async (userId) => {
+  const today = dayjs().format('YYYY-MM-DD');
 
+  const { rows } = await pool.query(
+    `SELECT start_time, end_time FROM breaks
+     WHERE user_id = $1 AND DATE(start_time) = $2`,
+    [userId, today]
+  );
+
+  let offlineMinutes = 0;
+
+  for (const row of rows) {
+    const start = dayjs(row.start_time);
+    const end = row.end_time ? dayjs(row.end_time) : dayjs(); // still on break
+    const breakDuration = end.diff(start, 'minute');
+    const extra = Math.max(0, breakDuration - 60); // 1 hour allowed
+    offlineMinutes += extra;
+  }
+
+  await pool.query(
+    `UPDATE attendance
+     SET offline_time = $1
+     WHERE user_id = $2 AND DATE(check_in) = $3`,
+    [offlineMinutes, userId, today]
+  );
+
+  return offlineMinutes;
+};
+
+export const getMyOfflineTime = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { period } = req.query;
+
+    let query = `
+      SELECT
+        DATE(check_in) AS date,
+        TO_CHAR(check_in, 'HH24:MI') AS check_in,
+        TO_CHAR(check_out, 'HH24:MI') AS check_out,
+        COALESCE(offline_time, 0) AS offline_minutes
+      FROM attendance
+      WHERE user_id = $1 AND check_out IS NOT NULL
+    `;
+
+    if (period === 'today') {
+      query += ` AND DATE(check_in) = CURRENT_DATE`;
+    } else if (period === 'yesterday') {
+      query += ` AND DATE(check_in) = CURRENT_DATE - INTERVAL '1 day'`;
+    } else if (period === 'week') {
+      query += ` AND check_in >= date_trunc('week', CURRENT_DATE)`;
+    } else if (period === 'month') {
+      query += ` AND check_in >= date_trunc('month', CURRENT_DATE)`;
+    } // no filter for 'alltime'
+
+    query += ` ORDER BY check_in DESC`;
+
+    const result = await pool.query(query, [userId]);
+
+    const logs = result.rows.map(row => ({
+      date: row.date,
+      check_in: row.check_in,
+      check_out: row.check_out,
+      offline_time: formatDuration(row.offline_minutes)
+    }));
+
+    res.json({ period, logs });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+export const getAllOfflineTimeSummary = async (req, res) => {
+  try {
+    const { period } = req.query;
+
+    let query = `
+      SELECT
+        u.id AS user_id,
+        u.name,
+        DATE(a.check_in) AS date,
+        TO_CHAR(a.check_in, 'HH24:MI') AS check_in,
+        TO_CHAR(a.check_out, 'HH24:MI') AS check_out,
+        COALESCE(a.offline_time, 0) AS offline_minutes
+      FROM attendance a
+      JOIN users u ON a.user_id = u.id
+      WHERE a.check_out IS NOT NULL
+    `;
+
+    if (period === 'today') {
+      query += ` AND DATE(a.check_in) = CURRENT_DATE`;
+    } else if (period === 'yesterday') {
+      query += ` AND DATE(a.check_in) = CURRENT_DATE - INTERVAL '1 day'`;
+    } else if (period === 'week') {
+      query += ` AND a.check_in >= date_trunc('week', CURRENT_DATE)`;
+    } else if (period === 'month') {
+      query += ` AND a.check_in >= date_trunc('month', CURRENT_DATE)`;
+    } // no filter for 'alltime'
+
+    query += ` ORDER BY date DESC, u.name`;
+
+    const result = await pool.query(query);
+
+    const logs = result.rows.map(row => ({
+      user_id: row.user_id,
+      name: row.name,
+      date: row.date,
+      check_in: row.check_in,
+      check_out: row.check_out,
+      offline_time: formatDuration(row.offline_minutes)
+    }));
+
+    res.json({ period, logs });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
 
 
 export const getTodayStatus = async (req, res) => {
@@ -82,24 +198,18 @@ export const getMyHours = async (req, res) => {
     const { period } = req.query;
 
     let query = `
-      SELECT check_in, check_out
+      SELECT check_in, check_out, offline_time
       FROM attendance
       WHERE user_id = $1 AND check_out IS NOT NULL
     `;
 
     if (period === 'today') {
       query += ` AND DATE(check_in) = CURRENT_DATE`;
-    }
-
-    if (period === 'yesterday') {
+    } else if (period === 'yesterday') {
       query += ` AND DATE(check_in) = CURRENT_DATE - INTERVAL '1 day'`;
-    }
-
-    if (period === 'week') {
+    } else if (period === 'week') {
       query += ` AND check_in >= date_trunc('week', CURRENT_DATE)`;
-    }
-
-    if (period === 'month') {
+    } else if (period === 'month') {
       query += ` AND check_in >= date_trunc('month', CURRENT_DATE)`;
     }
 
@@ -108,7 +218,9 @@ export const getMyHours = async (req, res) => {
     const totalHours = result.rows.reduce((sum, row) => {
       const start = new Date(row.check_in);
       const end = new Date(row.check_out);
-      return sum + (end - start) / 3600000;
+      const offline = row.offline_time || 0;
+      const duration = (end - start) / 3600000 - offline;
+      return sum + Math.max(0, duration);
     }, 0);
 
     res.json({
@@ -130,7 +242,7 @@ export const getAdminHoursSummary = async (req, res) => {
       SELECT
         u.id AS user_id,
         u.name,
-        SUM(EXTRACT(EPOCH FROM (a.check_out - a.check_in)) / 3600) AS hours
+        SUM(EXTRACT(EPOCH FROM (a.check_out - a.check_in)) / 3600 - COALESCE(a.offline_time, 0)) AS hours
       FROM attendance a
       JOIN users u ON a.user_id = u.id
       WHERE a.check_out IS NOT NULL
@@ -138,17 +250,11 @@ export const getAdminHoursSummary = async (req, res) => {
 
     if (period === 'today') {
       query += ` AND DATE(a.check_in) = CURRENT_DATE`;
-    }
-
-    if (period === 'yesterday') {
+    } else if (period === 'yesterday') {
       query += ` AND DATE(a.check_in) = CURRENT_DATE - INTERVAL '1 day'`;
-    }
-
-    if (period === 'week') {
+    } else if (period === 'week') {
       query += ` AND a.check_in >= date_trunc('week', CURRENT_DATE)`;
-    }
-
-    if (period === 'month') {
+    } else if (period === 'month') {
       query += ` AND a.check_in >= date_trunc('month', CURRENT_DATE)`;
     }
 
@@ -168,6 +274,7 @@ export const getAdminHoursSummary = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+
 
 
 // 🕒 POST /api/attendance/check-in

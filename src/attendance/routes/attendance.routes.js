@@ -8,7 +8,9 @@ import {
   getActiveSessionTimer,
   getDailyAttendanceSummary,
   getTodayStatus,
-  autoCheckOutExpiredSessions
+  autoCheckOutExpiredSessions,
+  getMyOfflineTime,
+  getAllOfflineTimeSummary
 } from '../controllers/attendance.controller.js';
 import { requireAuth, authenticateAdmin } from '../../auth/middlewares/auth.middleware.js';
 
@@ -25,5 +27,9 @@ router.post('/auto-checkout', async (req, res) => {
   await autoCheckOutExpiredSessions();
   res.json({ message: 'Auto-checkout completed' });
 });
+// 🧑‍💼 Employee: Get offline time logs
+router.get('/my-offline-time', getMyOfflineTime);
 
+// 🛠️ Admin: Get offline time summary for all employees
+router.get('/admin/offline-time-summary', getAllOfflineTimeSummary);
 export default router;
