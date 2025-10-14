@@ -13,6 +13,11 @@ import { formatDuration } from '../../utils/time.js';
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
+const calculateDuration = (start, end) => {
+  const diffMs = new Date(end) - new Date(start);
+  return diffMs / 3600000; // convert milliseconds to hours
+};
+
 const formatIST = (timestamp) => {
   return dayjs.utc(timestamp).tz('Asia/Kolkata').format('YYYY-MM-DD HH:mm:ss');
 };
@@ -55,6 +60,63 @@ export const autoCheckOutExpiredSessions = async () => {
   }
 };
 
+// 🕒 POST /api/attendance/check-in
+// ✅ Check-in
+export const checkIn = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const record = await checkInService(userId);
+
+    res.status(201).json({
+      message: 'Checked in',
+      record: {
+        ...record,
+        check_in: formatIST(record.check_in)
+      }
+    });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+// ✅ Check-out
+export const checkOut = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const { rows } = await pool.query(
+      `SELECT id FROM attendance
+       WHERE user_id = $1 AND check_out IS NULL
+       ORDER BY id DESC LIMIT 1`,
+      [userId]
+    );
+
+    if (!rows.length) {
+      return res.status(400).json({ message: 'No active session found' });
+    }
+
+    const { id } = rows[0];
+    const now = new Date(); // UTC
+
+    const { rows: updated } = await pool.query(
+      `UPDATE attendance SET check_out = $1 WHERE id = $2 RETURNING *`,
+      [now, id]
+    );
+
+    const record = updated[0];
+    res.json({
+      message: 'Checked out',
+      record: {
+        ...record,
+        check_in: formatIST(record.check_in),
+        check_out: formatIST(record.check_out),
+        worked_hours: calculateDuration(record.check_in, record.check_out).toFixed(2)
+      }
+    });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
 
 export const calculateOfflineTime = async (userId) => {
   const today = dayjs().format('YYYY-MM-DD');
@@ -277,63 +339,7 @@ export const getAdminHoursSummary = async (req, res) => {
 
 
 
-// 🕒 POST /api/attendance/check-in
-// ✅ Check-in
-export const checkIn = async (req, res) => {
-  try {
-    const userId = req.user.id;
-    const record = await checkInService(userId);
 
-    res.status(201).json({
-      message: 'Checked in',
-      record: {
-        ...record,
-        check_in: formatIST(record.check_in)
-      }
-    });
-  } catch (err) {
-    res.status(400).json({ message: err.message });
-  }
-};
-
-// ✅ Check-out
-export const checkOut = async (req, res) => {
-  try {
-    const userId = req.user.id;
-
-    const { rows } = await pool.query(
-      `SELECT id FROM attendance
-       WHERE user_id = $1 AND check_out IS NULL
-       ORDER BY id DESC LIMIT 1`,
-      [userId]
-    );
-
-    if (!rows.length) {
-      return res.status(400).json({ message: 'No active session found' });
-    }
-
-    const { id } = rows[0];
-    const now = new Date(); // UTC
-
-    const { rows: updated } = await pool.query(
-      `UPDATE attendance SET check_out = $1 WHERE id = $2 RETURNING *`,
-      [now, id]
-    );
-
-    const record = updated[0];
-    res.json({
-      message: 'Checked out',
-      record: {
-        ...record,
-        check_in: formatIST(record.check_in),
-        check_out: formatIST(record.check_out),
-        worked_hours: calculateDuration(record.check_in, record.check_out).toFixed(2)
-      }
-    });
-  } catch (err) {
-    res.status(400).json({ message: err.message });
-  }
-};
 
 // ✅ Worked hours summary
 export const getWorkedHours = async (req, res) => {
