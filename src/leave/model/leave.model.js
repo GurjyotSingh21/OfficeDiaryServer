@@ -42,7 +42,11 @@ export const getLeaveById = async (user_id) => {
 };
 
 export const getAllLeaves = async () => {
-  const result = await pool.query(`SELECT * FROM leave_management`);
+  const result = await pool.query(`
+    SELECT lm.*, u.profilepic
+    FROM leave_management lm
+    JOIN users u ON lm.user_id = u.id
+  `);
   return result.rows;
 };
 
