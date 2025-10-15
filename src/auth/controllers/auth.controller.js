@@ -106,41 +106,62 @@ export const me = async (req, res) => {
 
 export const resetPassword = async (req, res) => {
   const { identifier, newPassword } = req.body;
-  const hashed = await bcrypt.hash(newPassword, 10);
-  const field = /^[6-9]\d{9}$/.test(identifier) ? 'phone' : 'email';
+const field = /^[6-9]\d{9}$/.test(identifier) ? 'phonenumber' : 'email';
 
+  const entry = forgotOtpStore.get(identifier);
+  if (!entry?.verified) {
+    return res.status(403).json({ message: 'OTP not verified' });
+  }
+
+  const { rows } = await pool.query(
+    `SELECT id FROM users WHERE ${field} = $1`,
+    [identifier]
+  );
+
+  if (rows.length === 0) {
+    return res.status(404).json({ message: 'User not found' });
+  }
+
+  const hashed = await bcrypt.hash(newPassword, 10);
   await pool.query(
     `UPDATE users SET password = $1 WHERE ${field} = $2`,
     [hashed, identifier]
   );
 
+  forgotOtpStore.delete(identifier);
   res.json({ message: 'Password reset successful' });
 };
 
+
 export const sendForgotOtp = async (req, res) => {
   const { identifier } = req.body;
-  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+const field = /^[6-9]\d{9}$/.test(identifier) ? 'phonenumber' : 'email';
 
+const { rows } = await pool.query(
+  `SELECT id FROM users WHERE ${field} = $1`,
+  [identifier]
+);
+
+
+  if (rows.length === 0) {
+    return res.status(404).json({ message: 'User not found' });
+  }
+
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
   forgotOtpStore.set(identifier, {
     code: otp,
     expiresAt: Date.now() + 5 * 60 * 1000
   });
 
-  const isPhone = /^[6-9]\d{9}$/.test(identifier);
-  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
-
-  if (isPhone) {
+  if (field === 'phone') {
     const success = await sendOtpViaFast2SMS(identifier, otp);
     return res.json({ message: success ? 'OTP sent to phone' : 'OTP generated, but SMS failed' });
   }
 
-  if (isEmail) {
-    await sendEmail(identifier, process.env.OTP_EMAIL_SUBJECT, `Your OTP is ${otp}`);
-    return res.json({ message: 'OTP sent to email' });
-  }
-
-  res.status(400).json({ message: 'Invalid input format' });
+  await sendEmail(identifier, process.env.OTP_EMAIL_SUBJECT, `Your OTP is ${otp}`);
+  res.json({ message: 'OTP sent to email' });
 };
+
 
 export const verifyForgotOtp = async (req, res) => {
   const { identifier, otp } = req.body;
