@@ -4,43 +4,53 @@ import { profileUpdateSchema, profileCompletionSchema } from '../validators/prof
 import { getUsernameById } from '../services/profile.service.js';
 //import { validate as isUUID } from 'uuid';
 import { sendOtpViaFast2SMS } from '../services/smsService.js';
+import { sendEmail } from '../../utils/mailer.js';
 
 
 const otpStore = new Map();
 
 // 📲 POST /api/profile/send-otp
 export const sendOtp = async (req, res) => {
-  const { phoneNumber } = req.body;
-  const otp = Math.floor(100000 + Math.random() * 900000);
+  const { identifier } = req.body; // can be phone or email
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-  otpStore.set(phoneNumber, {
+  otpStore.set(identifier, {
     code: otp,
-    expiresAt: Date.now() + 5 * 60 * 1000 // 5 minutes
+    expiresAt: Date.now() + 5 * 60 * 1000
   });
 
-const success = await sendOtpViaFast2SMS(phoneNumber, otp.toString());
+  const isPhone = /^[6-9]\d{9}$/.test(identifier);
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
 
-if (success) {
-  return res.json({ message: 'OTP sent successfully' });
-}
+  if (isPhone) {
+    const success = await sendOtpViaFast2SMS(identifier, otp);
+    return res.json({
+      message: success ? 'OTP sent to phone' : 'OTP generated, but SMS failed'
+    });
+  }
 
-res.json({ message: 'OTP generated, but SMS failed. Please try again.' });
+  if (isEmail) {
+    await sendEmail(identifier, 'Your OTP', `Your OTP is ${otp}`);
+    return res.json({ message: 'OTP sent to email' });
+  }
 
+  return res.status(400).json({ message: 'Invalid phone or email format' });
 };
+
 
 
 
 // 📲 POST /api/profile/verify-otp
 export const verifyOtp = async (req, res) => {
-  const { phoneNumber, otp } = req.body;
-  const entry = otpStore.get(phoneNumber);
+  const { identifier, otp } = req.body; // can be phone or email
+  const entry = otpStore.get(identifier);
 
   if (!entry) {
-    return res.status(400).json({ message: 'No OTP found for this number' });
+    return res.status(400).json({ message: 'No OTP found for this input' });
   }
 
   if (Date.now() > entry.expiresAt) {
-    otpStore.delete(phoneNumber);
+    otpStore.delete(identifier);
     return res.status(410).json({ message: 'OTP expired. Please request a new one.' });
   }
 
@@ -48,10 +58,19 @@ export const verifyOtp = async (req, res) => {
     return res.status(401).json({ message: 'Invalid OTP. Please try again.' });
   }
 
-  await updateUserProfile(req.user.id, { phoneVerified: true });
-  otpStore.delete(phoneNumber);
-  res.json({ message: 'Phone verified successfully' });
+  // Optional: update user profile if identifier is phone/email
+  if (req.user?.id) {
+    const updateField = /^[6-9]\d{9}$/.test(identifier)
+      ? { phoneVerified: true }
+      : { emailVerified: true };
+
+    await updateUserProfile(req.user.id, updateField);
+  }
+
+  otpStore.delete(identifier);
+  res.json({ message: 'OTP verified successfully' });
 };
+
 
 
 

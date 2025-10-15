@@ -1,10 +1,11 @@
-//import bcrypt from 'bcrypt';
+import bcrypt from 'bcrypt';
 import {
   signupService,
   loginService,
   firstLoginResetService,
   changePasswordService,
 } from "../services/auth.service.js";
+import  pool  from '../../config/db.js';
 
 function generateRandomPassword(length = 10) {
   const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$!';
@@ -98,3 +99,17 @@ export const me = async (req, res) => {
   const { id, email, role, name } = req.user;
   res.json({ id, email, role, name });
 };
+
+export const resetPassword = async (req, res) => {
+  const { identifier, newPassword } = req.body;
+  const hashed = await bcrypt.hash(newPassword, 10);
+  const field = /^[6-9]\d{9}$/.test(identifier) ? 'phone' : 'email';
+
+  await pool.query(
+    `UPDATE users SET password = $1 WHERE ${field} = $2`,
+    [hashed, identifier]
+  );
+
+  res.json({ message: 'Password reset successful' });
+};
+

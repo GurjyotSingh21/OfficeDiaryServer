@@ -9,12 +9,14 @@ import authRoutes from './auth/routes/auth.routes.js';
 import swaggerUi from 'swagger-ui-express';
 import YAML from 'yamljs';
 import './jobs/autoCheckoutScheduler.js';
+import { setMaxListeners } from 'events';
 
 
 dotenv.config();
 app.use(express.json());
 const PORT = process.env.PORT || 5000;
 const swaggerDocument = YAML.load('./swagger.yaml');
+setMaxListeners(20); // or higher if needed
 
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/tasks', taskRoutes);
