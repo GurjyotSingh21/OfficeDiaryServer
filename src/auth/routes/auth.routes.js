@@ -6,7 +6,9 @@ import {
   changePassword,
   me,
   adminCreateUser,
-  resetPassword
+  resetPassword,
+  sendForgotOtp,
+  verifyForgotOtp
 } from '../controllers/auth.controller.js';
 import { authenticateUser,authenticateAdmin } from '../middlewares/auth.middleware.js';
 
@@ -20,6 +22,9 @@ router.post('/reset-password/first-login', firstLoginReset);
 router.get('/me', requireAuth, me);
 router.post('/change-password', requireAuth, changePassword);
 router.patch('/reset-password', resetPassword);
+router.post('/send-forgot-otp', sendForgotOtp);
+router.post('/verify-forgot-otp', verifyForgotOtp);
+
 // 🛡️ Admin-only Routes
 router.post(
   '/admin/create-user',

@@ -6,6 +6,10 @@ import {
   changePasswordService,
 } from "../services/auth.service.js";
 import  pool  from '../../config/db.js';
+import { sendEmail } from '../../utils/mailer.js';
+import { sendOtpViaFast2SMS } from '../../settings/services/smsService.js';
+
+export const forgotOtpStore = new Map();
 
 function generateRandomPassword(length = 10) {
   const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$!';
@@ -111,5 +115,45 @@ export const resetPassword = async (req, res) => {
   );
 
   res.json({ message: 'Password reset successful' });
+};
+
+export const sendForgotOtp = async (req, res) => {
+  const { identifier } = req.body;
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+  forgotOtpStore.set(identifier, {
+    code: otp,
+    expiresAt: Date.now() + 5 * 60 * 1000
+  });
+
+  const isPhone = /^[6-9]\d{9}$/.test(identifier);
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+
+  if (isPhone) {
+    const success = await sendOtpViaFast2SMS(identifier, otp);
+    return res.json({ message: success ? 'OTP sent to phone' : 'OTP generated, but SMS failed' });
+  }
+
+  if (isEmail) {
+    await sendEmail(identifier, process.env.OTP_EMAIL_SUBJECT, `Your OTP is ${otp}`);
+    return res.json({ message: 'OTP sent to email' });
+  }
+
+  res.status(400).json({ message: 'Invalid input format' });
+};
+
+export const verifyForgotOtp = async (req, res) => {
+  const { identifier, otp } = req.body;
+  const entry = forgotOtpStore.get(identifier);
+
+  if (!entry) return res.status(400).json({ message: 'No OTP found' });
+  if (Date.now() > entry.expiresAt) {
+    forgotOtpStore.delete(identifier);
+    return res.status(410).json({ message: 'OTP expired' });
+  }
+  if (entry.code !== otp) return res.status(401).json({ message: 'Invalid OTP' });
+
+  forgotOtpStore.set(identifier, { ...entry, verified: true });
+  res.json({ message: 'OTP verified' });
 };
 
