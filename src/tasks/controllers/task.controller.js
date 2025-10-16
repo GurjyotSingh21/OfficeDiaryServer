@@ -2,8 +2,7 @@ import {
   createTask,
   getTasksForUser,
   getAllTasks,
-  updateTaskStatus,
-  submitTaskLog
+  updateTaskStatus
 } from '../models/task.model.js';
 import { ROLE_HIERARCHY } from '../../config/roleHierarchy.js';
 import { findUserById } from '../../auth/models/user.model.js';
@@ -102,10 +101,14 @@ export const updateTaskStatusController = async (req, res) => {
 export const submitTaskLogController = async (req, res) => {
   try {
     const userId = req.user?.id;
-    const { taskId, log, photos } = req.body;
+    const { taskId, log, hoursWorked, photos } = req.body;
 
-    if (!taskId || !log) {
-      return res.status(400).json({ message: 'taskId and log are required' });
+    if (!taskId || !log || typeof hoursWorked !== 'number') {
+      return res.status(400).json({ message: 'taskId, log, and hoursWorked are required' });
+    }
+
+    if (!Array.isArray(photos) || photos.length === 0) {
+      return res.status(400).json({ message: 'At least one photo is required' });
     }
 
     const { rows: taskRows } = await pool.query(
@@ -121,67 +124,45 @@ export const submitTaskLogController = async (req, res) => {
       return res.status(403).json({ message: 'You are not allowed to submit logs for this task' });
     }
 
-    const updated = await submitTaskLog(taskId, userId, log);
+    const firstPhoto = photos[0];
 
-    if (Array.isArray(photos)) {
-      for (const photo of photos) {
-        if (photo?.imageUrl) {
-          await pool.query(
-            `INSERT INTO task_log_photos (task_log_id, image_url, latitude, longitude, captured_at)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [
-              updated.id,
-              photo.imageUrl,
-              photo.latitude,
-              photo.longitude,
-              photo.capturedAt || new Date()
-            ]
-          );
-        }
+    const { rows } = await pool.query(
+      `INSERT INTO task_logs (task_id, user_id, log, hours_worked, image_url, latitude, longitude, captured_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING *`,
+      [
+        taskId,
+        userId,
+        log,
+        hoursWorked,
+        firstPhoto.imageUrl,
+        firstPhoto.latitude,
+        firstPhoto.longitude,
+        firstPhoto.capturedAt || new Date()
+      ]
+    );
+
+    res.status(200).json({
+      message: 'Log submitted',
+      entry: {
+        ...rows[0],
+        photos: [
+          {
+            image_url: rows[0].image_url,
+            latitude: rows[0].latitude,
+            longitude: rows[0].longitude,
+            captured_at: rows[0].captured_at
+          }
+        ]
       }
-    }
-
-    res.status(200).json({ message: 'Log submitted', entry: updated });
+    });
 
   } catch (err) {
     console.error('❌ Log submission error:', err);
-    if (err.code === 'DUPLICATE_LOG') {
-      return res.status(409).json({ message: err.message });
-    }
     res.status(500).json({ message: 'Internal server error' });
   }
 };
 
-
-export const uploadTaskLogPhotoController = async (req, res) => {
-  try {
-    const { latitude, longitude, capturedAt } = req.body;
-    const userId = req.user?.id;
-
-    if (!req.file) {
-      return res.status(400).json({ message: "Photo file is required" });
-    }
-
-    const imageUrl = await uploadImage({
-      buffer: req.file.buffer,
-      filename: req.file.originalname,
-      mimetype: req.file.mimetype,
-    });
-
-    res.status(200).json({
-      message: "Photo uploaded",
-      photo: {
-        imageUrl,
-        latitude,
-        longitude,
-        capturedAt: capturedAt || new Date().toISOString()
-      }
-    });
-  } catch (err) {
-    console.error("❌ Photo upload error:", err);
-    res.status(500).json({ message: "Internal server error" });
-  }
-};
 
 
 export const getTodoTasks = async (req, res) => {
@@ -283,16 +264,15 @@ export const getTaskLogsController = async (req, res) => {
 
     const baseQuery = `
       SELECT 
-        l.id AS log_id, l.log AS daily_log, l.created_at,
+        l.id, l.log AS daily_log, l.created_at,
+        l.image_url, l.latitude, l.longitude, l.captured_at,
         t.title, t.status, t.priority,
         u1.name AS assigned_to_name,
-        u2.name AS assigned_by_name,
-        p.image_url, p.latitude, p.longitude, p.captured_at
+        u2.name AS assigned_by_name
       FROM task_logs l
       JOIN tasks t ON l.task_id = t.id
       LEFT JOIN users u1 ON t.assigned_to = u1.id
       LEFT JOIN users u2 ON t.assigned_by = u2.id
-      LEFT JOIN task_log_photos p ON p.task_log_id = l.id
     `;
 
     const condition = (role === 'admin' || role === 'general manager')
@@ -306,41 +286,24 @@ export const getTaskLogsController = async (req, res) => {
 
     const { rows } = await pool.query(query, values);
 
-    const logsMap = new Map();
+    const logs = rows.map(row => ({
+      id: row.id,
+      daily_log: row.daily_log,
+      created_at: row.created_at,
+      title: row.title,
+      status: row.status,
+      priority: row.priority,
+      assigned_to_name: row.assigned_to_name,
+      assigned_by_name: row.assigned_by_name,
+      photos: row.image_url ? [{
+        image_url: row.image_url,
+        latitude: row.latitude,
+        longitude: row.longitude,
+        captured_at: row.captured_at
+      }] : []
+    }));
 
-    for (const row of rows) {
-      const {
-        log_id, daily_log, created_at,
-        title, status, priority,
-        assigned_to_name, assigned_by_name,
-        image_url, latitude, longitude, captured_at
-      } = row;
-
-      if (!logsMap.has(log_id)) {
-        logsMap.set(log_id, {
-          id: log_id,
-          daily_log,
-          created_at,
-          title,
-          status,
-          priority,
-          assigned_to_name,
-          assigned_by_name,
-          photos: []
-        });
-      }
-
-      if (image_url) {
-        logsMap.get(log_id).photos.push({
-          image_url,
-          latitude,
-          longitude,
-          captured_at
-        });
-      }
-    }
-
-    res.json({ success: true, logs: Array.from(logsMap.values()) });
+    res.json({ success: true, logs });
   } catch (err) {
     res.status(400).json({ message: err.message });
   }

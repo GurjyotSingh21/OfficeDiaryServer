@@ -12,8 +12,7 @@ import {
   getAllInProgressTasks,
   getAllCompletedTasks,
   deleteTask,
-  getTaskLogsController,
-  uploadTaskLogPhotoController
+  getTaskLogsController
 } from '../controllers/task.controller.js';
 import multerUtils from "../../utils/multer.js";
 import { requireAuth, authenticateAdmin } from '../../auth/middlewares/auth.middleware.js';
@@ -35,7 +34,6 @@ router.put('/status', requireAuth, updateTaskStatusController);
 // Daily log submission
 router.post('/log', requireAuth, submitTaskLogController);
 router.get('/logs', requireAuth, getTaskLogsController);
-router.post("/task-log/photo", uploadSingleFile, uploadTaskLogPhotoController);
 // Employee dashboard tabs
 router.get('/todo', requireAuth, getTodoTasks);
 router.get('/in-progress', requireAuth, getInProgressTasks);
