@@ -4,21 +4,23 @@ export const startBreak = async (req, res) => {
   const userId = req.user.id;
 
   try {
-    // Check if break already in progress
     const activeBreak = await db.query(`
-      SELECT * FROM breaks
-      WHERE user_id = $1 AND break_end IS NULL AND created_at = CURRENT_DATE
+      SELECT 1 FROM breaks
+      WHERE user_id = $1
+        AND break_end IS NULL
+        AND (break_start AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE
     `, [userId]);
 
     if (activeBreak.rowCount > 0) {
       return res.status(400).json({ success: false, message: 'Break already in progress' });
     }
 
-    // Check total break time used today
     const totalBreak = await db.query(`
       SELECT COALESCE(SUM(EXTRACT(EPOCH FROM break_end - break_start)), 0) AS total_seconds
       FROM breaks
-      WHERE user_id = $1 AND break_end IS NOT NULL AND created_at = CURRENT_DATE
+      WHERE user_id = $1
+        AND break_end IS NOT NULL
+        AND (break_start AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE
     `, [userId]);
 
     const usedSeconds = totalBreak.rows[0].total_seconds;
@@ -26,7 +28,6 @@ export const startBreak = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Break limit reached for today' });
     }
 
-    // Start new break
     await db.query(`
       INSERT INTO breaks (user_id, break_start)
       VALUES ($1, NOW())
@@ -43,11 +44,12 @@ export const endBreak = async (req, res) => {
   const userId = req.user.id;
 
   try {
-    // End the break
     const result = await db.query(`
       UPDATE breaks
       SET break_end = NOW()
-      WHERE user_id = $1 AND break_end IS NULL AND created_at = CURRENT_DATE
+      WHERE user_id = $1
+        AND break_end IS NULL
+        AND (break_start AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE
       RETURNING break_start, break_end
     `, [userId]);
 
@@ -84,7 +86,9 @@ export const getRemainingBreakTime = async (req, res) => {
     const result = await db.query(`
       SELECT COALESCE(SUM(EXTRACT(EPOCH FROM break_end - break_start)), 0) AS total_seconds
       FROM breaks
-      WHERE user_id = $1 AND break_end IS NOT NULL AND created_at = CURRENT_DATE
+      WHERE user_id = $1
+        AND break_end IS NOT NULL
+        AND (break_start AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE
     `, [userId]);
 
     const used = result.rows[0].total_seconds;
@@ -119,7 +123,7 @@ export const getBreakHistory = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch break history' });
   }
 };
-// 🧠 Admin: Break Usage > 0 Minutes
+
 export const getAllBreakUsageToday = async (req, res) => {
   try {
     const result = await db.query(`
@@ -131,7 +135,7 @@ export const getAllBreakUsageToday = async (req, res) => {
         ROUND(SUM(EXTRACT(EPOCH FROM (b.break_end - b.break_start)) / 60), 2) AS totalBreakMinutes
       FROM users u
       JOIN breaks b ON u.id = b.user_id
-      WHERE DATE(b.break_start) = CURRENT_DATE
+      WHERE (b.break_start AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE
         AND b.break_end IS NOT NULL
         AND u.role != 'admin'
       GROUP BY u.id, u.name, u.role
@@ -144,6 +148,3 @@ export const getAllBreakUsageToday = async (req, res) => {
     res.status(500).json({ success: false, message: 'Error fetching break usage' });
   }
 };
-
-
-

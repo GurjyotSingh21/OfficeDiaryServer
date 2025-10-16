@@ -135,13 +135,12 @@ const field = /^[6-9]\d{9}$/.test(identifier) ? 'phonenumber' : 'email';
 
 export const sendForgotOtp = async (req, res) => {
   const { identifier } = req.body;
-const field = /^[6-9]\d{9}$/.test(identifier) ? 'phonenumber' : 'email';
+  const field = /^[6-9]\d{9}$/.test(identifier) ? 'phonenumber' : 'email';
 
-const { rows } = await pool.query(
-  `SELECT id FROM users WHERE ${field} = $1`,
-  [identifier]
-);
-
+  const { rows } = await pool.query(
+    `SELECT id FROM users WHERE ${field} = $1`,
+    [identifier]
+  );
 
   if (rows.length === 0) {
     return res.status(404).json({ message: 'User not found' });
@@ -153,15 +152,26 @@ const { rows } = await pool.query(
     expiresAt: Date.now() + 5 * 60 * 1000
   });
 
-  if (field === 'phone') {
+  if (field === 'phonenumber') {
     const success = await sendOtpViaFast2SMS(identifier, otp);
-    return res.json({ message: success ? 'OTP sent to phone' : 'OTP generated, but SMS failed' });
+    return res.json({
+      message: success ? 'OTP sent to phone' : 'OTP generated, but SMS failed'
+    });
   }
 
-  await sendEmail(identifier, process.env.OTP_EMAIL_SUBJECT, `Your OTP is ${otp}`);
-  res.json({ message: 'OTP sent to email' });
+  try {
+    console.log(`📤 Sending OTP to ${identifier}...`);
+    await Promise.race([
+      sendEmail(identifier, process.env.OTP_EMAIL_SUBJECT, `Your OTP is ${otp}`),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Email timeout')), 10000))
+    ]);
+    console.log(`✅ OTP email sent to ${identifier}`);
+    res.json({ message: 'OTP sent to email' });
+  } catch (err) {
+    console.error(`❌ Email send failed:`, err.message);
+    res.status(500).json({ message: 'OTP generated, but email failed to send' });
+  }
 };
-
 
 export const verifyForgotOtp = async (req, res) => {
   const { identifier, otp } = req.body;
@@ -177,4 +187,5 @@ export const verifyForgotOtp = async (req, res) => {
   forgotOtpStore.set(identifier, { ...entry, verified: true });
   res.json({ message: 'OTP verified' });
 };
+
 

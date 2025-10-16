@@ -13,24 +13,19 @@ import { formatDuration } from '../../utils/time.js';
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-const calculateDuration = (start, end) => {
-  const diffMs = new Date(end) - new Date(start);
-  return diffMs / 3600000; // convert milliseconds to hours
-};
-
 const formatIST = (timestamp) => {
   return dayjs.utc(timestamp).tz('Asia/Kolkata').format('YYYY-MM-DD HH:mm:ss');
 };
 
+const calculateDuration = (start, end) => {
+  const diffMs = new Date(end) - new Date(start);
+  return diffMs / 3600000;
+};
+
 export const autoCheckOutExpiredSessions = async () => {
   try {
-    // ✅ Get current IST time
     const nowIST = dayjs().tz('Asia/Kolkata');
-
-    // ✅ Get IST 9 hours ago
     const thresholdIST = nowIST.subtract(9, 'hour');
-
-    // ✅ Convert threshold to UTC for DB comparison
     const thresholdUTC = thresholdIST.utc().toDate();
 
     const { rows } = await pool.query(
@@ -42,7 +37,6 @@ export const autoCheckOutExpiredSessions = async () => {
       [nowIST.utc().toDate(), thresholdUTC]
     );
 
-    // ✅ Convert timestamps to IST for response/logs
     const converted = rows.map((row) => ({
       ...row,
       check_in: formatIST(row.check_in),
@@ -51,17 +45,11 @@ export const autoCheckOutExpiredSessions = async () => {
 
     console.log(`✅ Auto-checked out ${rows.length} sessions`);
     console.log(converted);
-
-    // Optional: return via API
-    // return converted;
-
   } catch (err) {
     console.error('❌ Auto-checkout job error:', err.message);
   }
 };
 
-// 🕒 POST /api/attendance/check-in
-// ✅ Check-in
 export const checkIn = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -79,7 +67,6 @@ export const checkIn = async (req, res) => {
   }
 };
 
-// ✅ Check-out
 export const checkOut = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -96,7 +83,7 @@ export const checkOut = async (req, res) => {
     }
 
     const { id } = rows[0];
-    const now = new Date(); // UTC
+    const now = new Date();
 
     const { rows: updated } = await pool.query(
       `UPDATE attendance SET check_out = $1 WHERE id = $2 RETURNING *`,
@@ -119,11 +106,11 @@ export const checkOut = async (req, res) => {
 };
 
 export const calculateOfflineTime = async (userId) => {
-  const today = dayjs().format('YYYY-MM-DD');
+  const today = dayjs().tz('Asia/Kolkata').format('YYYY-MM-DD');
 
   const { rows } = await pool.query(
     `SELECT start_time, end_time FROM breaks
-     WHERE user_id = $1 AND DATE(start_time) = $2`,
+     WHERE user_id = $1 AND (start_time AT TIME ZONE 'Asia/Kolkata')::date = $2`,
     [userId, today]
   );
 
@@ -131,16 +118,16 @@ export const calculateOfflineTime = async (userId) => {
 
   for (const row of rows) {
     const start = dayjs(row.start_time);
-    const end = row.end_time ? dayjs(row.end_time) : dayjs(); // still on break
+    const end = row.end_time ? dayjs(row.end_time) : dayjs();
     const breakDuration = end.diff(start, 'minute');
-    const extra = Math.max(0, breakDuration - 60); // 1 hour allowed
+    const extra = Math.max(0, breakDuration - 60);
     offlineMinutes += extra;
   }
 
   await pool.query(
     `UPDATE attendance
      SET offline_time = $1
-     WHERE user_id = $2 AND DATE(check_in) = $3`,
+     WHERE user_id = $2 AND (check_in AT TIME ZONE 'Asia/Kolkata')::date = $3`,
     [offlineMinutes, userId, today]
   );
 
@@ -154,23 +141,23 @@ export const getMyOfflineTime = async (req, res) => {
 
     let query = `
       SELECT
-        DATE(check_in) AS date,
-        TO_CHAR(check_in, 'HH24:MI') AS check_in,
-        TO_CHAR(check_out, 'HH24:MI') AS check_out,
+        (check_in AT TIME ZONE 'Asia/Kolkata')::date AS date,
+        TO_CHAR(check_in AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_in,
+        TO_CHAR(check_out AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_out,
         COALESCE(offline_time, 0) AS offline_minutes
       FROM attendance
       WHERE user_id = $1 AND check_out IS NOT NULL
     `;
 
     if (period === 'today') {
-      query += ` AND DATE(check_in) = CURRENT_DATE`;
+      query += ` AND (check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE`;
     } else if (period === 'yesterday') {
-      query += ` AND DATE(check_in) = CURRENT_DATE - INTERVAL '1 day'`;
+      query += ` AND (check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE - INTERVAL '1 day'`;
     } else if (period === 'week') {
       query += ` AND check_in >= date_trunc('week', CURRENT_DATE)`;
     } else if (period === 'month') {
       query += ` AND check_in >= date_trunc('month', CURRENT_DATE)`;
-    } // no filter for 'alltime'
+    }
 
     query += ` ORDER BY check_in DESC`;
 
@@ -197,9 +184,9 @@ export const getAllOfflineTimeSummary = async (req, res) => {
       SELECT
         u.id AS user_id,
         u.name,
-        DATE(a.check_in) AS date,
-        TO_CHAR(a.check_in, 'HH24:MI') AS check_in,
-        TO_CHAR(a.check_out, 'HH24:MI') AS check_out,
+        (a.check_in AT TIME ZONE 'Asia/Kolkata')::date AS date,
+        TO_CHAR(a.check_in AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_in,
+        TO_CHAR(a.check_out AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_out,
         COALESCE(a.offline_time, 0) AS offline_minutes
       FROM attendance a
       JOIN users u ON a.user_id = u.id
@@ -207,14 +194,14 @@ export const getAllOfflineTimeSummary = async (req, res) => {
     `;
 
     if (period === 'today') {
-      query += ` AND DATE(a.check_in) = CURRENT_DATE`;
+      query += ` AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE`;
     } else if (period === 'yesterday') {
-      query += ` AND DATE(a.check_in) = CURRENT_DATE - INTERVAL '1 day'`;
+      query += ` AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE - INTERVAL '1 day'`;
     } else if (period === 'week') {
       query += ` AND a.check_in >= date_trunc('week', CURRENT_DATE)`;
     } else if (period === 'month') {
       query += ` AND a.check_in >= date_trunc('month', CURRENT_DATE)`;
-    } // no filter for 'alltime'
+    }
 
     query += ` ORDER BY date DESC, u.name`;
 
@@ -241,7 +228,7 @@ export const getTodayStatus = async (req, res) => {
 
   const { rows } = await pool.query(
     `SELECT check_in, check_out FROM attendance
-     WHERE user_id = $1 AND DATE(check_in) = CURRENT_DATE
+     WHERE user_id = $1 AND (check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE
      ORDER BY id DESC LIMIT 1`,
     [userId]
   );
@@ -266,9 +253,9 @@ export const getMyHours = async (req, res) => {
     `;
 
     if (period === 'today') {
-      query += ` AND DATE(check_in) = CURRENT_DATE`;
+      query += ` AND (check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE`;
     } else if (period === 'yesterday') {
-      query += ` AND DATE(check_in) = CURRENT_DATE - INTERVAL '1 day'`;
+      query += ` AND (check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE - INTERVAL '1 day'`;
     } else if (period === 'week') {
       query += ` AND check_in >= date_trunc('week', CURRENT_DATE)`;
     } else if (period === 'month') {
@@ -278,23 +265,15 @@ export const getMyHours = async (req, res) => {
     const result = await pool.query(query, [userId]);
 
     const totalHours = result.rows.reduce((sum, row) => {
-      const start = new Date(row.check_in);
-      const end = new Date(row.check_out);
-      const offline = row.offline_time || 0;
-      const duration = (end - start) / 3600000 - offline;
+      const duration = calculateDuration(row.check_in, row.check_out) - (row.offline_time || 0);
       return sum + Math.max(0, duration);
     }, 0);
 
-    res.json({
-      name: userName,
-      period,
-      hours: totalHours.toFixed(2)
-    });
+    res.json({ name: userName, period, hours: totalHours.toFixed(2) });
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
 };
-
 
 export const getAdminHoursSummary = async (req, res) => {
   try {
@@ -311,9 +290,9 @@ export const getAdminHoursSummary = async (req, res) => {
     `;
 
     if (period === 'today') {
-      query += ` AND DATE(a.check_in) = CURRENT_DATE`;
+      query += ` AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE`;
     } else if (period === 'yesterday') {
-      query += ` AND DATE(a.check_in) = CURRENT_DATE - INTERVAL '1 day'`;
+      query += ` AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE - INTERVAL '1 day'`;
     } else if (period === 'week') {
       query += ` AND a.check_in >= date_trunc('week', CURRENT_DATE)`;
     } else if (period === 'month') {
@@ -337,11 +316,6 @@ export const getAdminHoursSummary = async (req, res) => {
   }
 };
 
-
-
-
-
-// ✅ Worked hours summary
 export const getWorkedHours = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -360,7 +334,6 @@ export const getWorkedHours = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
-
 
 export const getActiveSessionTimer = async (req, res) => {
   try {
@@ -424,24 +397,21 @@ export const getActiveSessionTimer = async (req, res) => {
   }
 };
 
-
 export const getDailyAttendanceSummary = async (req, res) => {
   try {
     const userId = req.user.id;
 
     const { rows: userRows } = await pool.query(
-      `SELECT created_at::date AS start_date FROM users WHERE id = $1`,
+      `SELECT created_at FROM users WHERE id = $1`,
       [userId]
     );
-    const startDate = userRows[0]?.start_date;
+    const startDate = userRows[0]?.created_at;
     if (!startDate) return res.status(404).json({ message: 'User not found' });
 
     const { rows: attendanceRows } = await pool.query(
       `SELECT 
          check_in,
          check_out,
-         check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata' AS ist_check_in,
-         check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata' AS ist_check_out,
          ROUND(EXTRACT(EPOCH FROM (check_out - check_in)) / 3600, 2) AS total_hours
        FROM attendance
        WHERE user_id = $1 AND check_out IS NOT NULL`,
@@ -450,28 +420,29 @@ export const getDailyAttendanceSummary = async (req, res) => {
 
     const attendanceMap = {};
     attendanceRows.forEach(row => {
-      const dateStr = row.ist_check_in.toISOString().split('T')[0];
+      const istCheckIn = dayjs.utc(row.check_in).tz('Asia/Kolkata');
+      const istCheckOut = dayjs.utc(row.check_out).tz('Asia/Kolkata');
+      const dateStr = istCheckIn.format('YYYY-MM-DD');
+
       attendanceMap[dateStr] = {
-        checkin: row.ist_check_in.toTimeString().slice(0, 5),
-        checkout: row.ist_check_out.toTimeString().slice(0, 5),
+        checkin: istCheckIn.format('HH:mm'),
+        checkout: istCheckOut.format('HH:mm'),
         totalHours: row.total_hours
           ? `${Math.floor(row.total_hours)}:${String(Math.round((row.total_hours % 1) * 60)).padStart(2, '0')} hrs`
           : '0:00 hrs'
       };
     });
 
-    const todayIST = new Date();
-    todayIST.setHours(todayIST.getHours() + 5, todayIST.getMinutes() + 30);
-    const todayStr = todayIST.toISOString().split('T')[0];
+    const todayIST = dayjs().tz('Asia/Kolkata');
+    const todayStr = todayIST.format('YYYY-MM-DD');
 
     const summary = [];
-
     for (
-      let d = new Date(startDate);
-      d < todayIST;
-      d.setDate(d.getDate() + 1)
+      let d = dayjs(startDate).tz('Asia/Kolkata');
+      d.isBefore(todayIST, 'day');
+      d = d.add(1, 'day')
     ) {
-      const dateStr = d.toISOString().split('T')[0];
+      const dateStr = d.format('YYYY-MM-DD');
       if (dateStr === todayStr) continue;
 
       const record = attendanceMap[dateStr] || {
@@ -479,21 +450,11 @@ export const getDailyAttendanceSummary = async (req, res) => {
         checkout: '00:00',
         totalHours: '0:00 hrs'
       };
-      summary.push({
-        date: dateStr,
-        checkin: record.checkin,
-        checkout: record.checkout,
-        totalHours: record.totalHours
-      });
+      summary.push({ date: dateStr, ...record });
     }
 
     if (attendanceMap[todayStr]) {
-      summary.push({
-        date: todayStr,
-        checkin: attendanceMap[todayStr].checkin,
-        checkout: attendanceMap[todayStr].checkout,
-        totalHours: attendanceMap[todayStr].totalHours
-      });
+      summary.push({ date: todayStr, ...attendanceMap[todayStr] });
     }
 
     res.json({ records: summary.reverse() });
