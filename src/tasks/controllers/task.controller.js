@@ -8,7 +8,7 @@ import {
 import { ROLE_HIERARCHY } from '../../config/roleHierarchy.js';
 import { findUserById } from '../../auth/models/user.model.js';
 import pool from '../../config/db.js';
-
+import { uploadImage } from "../../utils/uploadImage.js";
 
 // Create task with hierarchy check
 export const createTaskController = async (req, res) => {
@@ -102,7 +102,7 @@ export const updateTaskStatusController = async (req, res) => {
 export const submitTaskLogController = async (req, res) => {
   try {
     const userId = req.user?.id;
-    const { taskId, log } = req.body;
+    const { taskId, log, photos } = req.body;
 
     if (!taskId || !log) {
       return res.status(400).json({ message: 'taskId and log are required' });
@@ -123,17 +123,65 @@ export const submitTaskLogController = async (req, res) => {
 
     const updated = await submitTaskLog(taskId, userId, log);
 
+    if (Array.isArray(photos)) {
+      for (const photo of photos) {
+        if (photo?.imageUrl) {
+          await pool.query(
+            `INSERT INTO task_log_photos (task_log_id, image_url, latitude, longitude, captured_at)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [
+              updated.id,
+              photo.imageUrl,
+              photo.latitude,
+              photo.longitude,
+              photo.capturedAt || new Date()
+            ]
+          );
+        }
+      }
+    }
+
     res.status(200).json({ message: 'Log submitted', entry: updated });
 
   } catch (err) {
-  console.error('❌ Log submission error:', err); // This will show full stack trace
-  if (err.code === 'DUPLICATE_LOG') {
-    return res.status(409).json({ message: err.message });
+    console.error('❌ Log submission error:', err);
+    if (err.code === 'DUPLICATE_LOG') {
+      return res.status(409).json({ message: err.message });
+    }
+    res.status(500).json({ message: 'Internal server error' });
   }
-  res.status(500).json({ message: 'Internal server error' });
-}
 };
 
+
+export const uploadTaskLogPhotoController = async (req, res) => {
+  try {
+    const { latitude, longitude, capturedAt } = req.body;
+    const userId = req.user?.id;
+
+    if (!req.file) {
+      return res.status(400).json({ message: "Photo file is required" });
+    }
+
+    const imageUrl = await uploadImage({
+      buffer: req.file.buffer,
+      filename: req.file.originalname,
+      mimetype: req.file.mimetype,
+    });
+
+    res.status(200).json({
+      message: "Photo uploaded",
+      photo: {
+        imageUrl,
+        latitude,
+        longitude,
+        capturedAt: capturedAt || new Date().toISOString()
+      }
+    });
+  } catch (err) {
+    console.error("❌ Photo upload error:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
 
 
 export const getTodoTasks = async (req, res) => {
