@@ -1,4 +1,6 @@
 import pool from '../../config/db.js';
+import { uploadImage } from "../../utils/uploadImage.js";
+
 
 // Create task with priority and assignment
 export const createTask = async (title, description, priority, assignedTo, assignedBy, dueDate) => {
@@ -55,7 +57,7 @@ export const updateTaskStatus = async (taskId, userId, newStatus) => {
 };
 
 // Submit daily log
-export const submitTaskLog = async (taskId, userId, log) => {
+export const submitTaskLog = async (taskId, userId, log, photoMeta) => {
   const { rows } = await pool.query(
     `SELECT 1 FROM task_logs
      WHERE task_id = $1 AND user_id = $2 AND created_at::date = CURRENT_DATE`,
@@ -75,7 +77,50 @@ export const submitTaskLog = async (taskId, userId, log) => {
     [taskId, userId, log]
   );
 
-  return result.rows[0];
+  const taskLog = result.rows[0];
+
+  if (photoMeta?.imageUrl) {
+    await pool.query(
+      `INSERT INTO task_log_photos (task_log_id, image_url, latitude, longitude, captured_at)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        taskLog.id,
+        photoMeta.imageUrl,
+        photoMeta.latitude,
+        photoMeta.longitude,
+        photoMeta.capturedAt || new Date()
+      ]
+    );
+  }
+
+  return taskLog;
+};
+export const uploadTaskLogPhotoController = async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const { taskLogId, latitude, longitude, capturedAt } = req.body;
+
+    if (!taskLogId || !req.file) {
+      return res.status(400).json({ message: "taskLogId and photo are required" });
+    }
+
+    const imageUrl = await uploadImage({
+      buffer: req.file.buffer,
+      filename: req.file.originalname,
+      mimetype: req.file.mimetype,
+    });
+
+    await pool.query(
+      `INSERT INTO task_log_photos (task_log_id, image_url, latitude, longitude, captured_at)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [taskLogId, imageUrl, latitude, longitude, capturedAt || new Date()]
+    );
+
+    res.status(200).json({ message: "Photo uploaded", imageUrl });
+  } catch (err) {
+    console.error("❌ Photo upload error:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
 };
 
 

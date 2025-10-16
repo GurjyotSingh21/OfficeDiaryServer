@@ -1,32 +1,23 @@
-import nodemailer from 'nodemailer';
+import sgMail from '@sendgrid/mail';
 import dotenv from 'dotenv';
 dotenv.config();
 
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  host: 'smtp.gmail.com',
-  port: 465,
-  secure: true,
-  auth: {
-    user: process.env.MAIL_USER,
-    pass: process.env.MAIL_PASS
-  }
-});
+sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 
 export const sendEmail = async (to, subject, text) => {
-  const mailOptions = {
-    from: process.env.MAIL_USER,
+  const msg = {
     to,
+    from: process.env.SENDGRID_FROM_EMAIL,
     subject,
     html: `<p>${text}</p>`
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await sgMail.send(msg);
     console.log(`✅ Email sent to ${to}`);
     return true;
   } catch (err) {
-    console.error('❌ Email send error:', err);
+    console.error('❌ SendGrid error:', err.response?.body || err.message);
     return false;
   }
 };

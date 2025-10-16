@@ -160,11 +160,14 @@ export const sendForgotOtp = async (req, res) => {
   }
 
   try {
-    console.log(`📤 Sending OTP to ${identifier}...`);
-    await Promise.race([
-      sendEmail(identifier, process.env.OTP_EMAIL_SUBJECT, `Your OTP is ${otp}`),
+    console.log(`📤 Sending OTP to ${identifier} via SMTP...`);
+    const success = await Promise.race([
+      sendEmail(identifier, process.env.OTP_EMAIL_SUBJECT, `Your OTP is <strong>${otp}</strong>`),
       new Promise((_, reject) => setTimeout(() => reject(new Error('Email timeout')), 10000))
     ]);
+
+    if (!success) throw new Error('Email send failed');
+
     console.log(`✅ OTP email sent to ${identifier}`);
     res.json({ message: 'OTP sent to email' });
   } catch (err) {
@@ -172,6 +175,7 @@ export const sendForgotOtp = async (req, res) => {
     res.status(500).json({ message: 'OTP generated, but email failed to send' });
   }
 };
+
 
 export const verifyForgotOtp = async (req, res) => {
   const { identifier, otp } = req.body;
@@ -182,10 +186,15 @@ export const verifyForgotOtp = async (req, res) => {
     forgotOtpStore.delete(identifier);
     return res.status(410).json({ message: 'OTP expired' });
   }
-  if (entry.code !== otp) return res.status(401).json({ message: 'Invalid OTP' });
+
+  console.log('🔍 Stored OTP:', entry.code, 'Received OTP:', otp);
+  if (String(entry.code) !== String(otp)) {
+    return res.status(401).json({ message: 'Invalid OTP' });
+  }
 
   forgotOtpStore.set(identifier, { ...entry, verified: true });
   res.json({ message: 'OTP verified' });
 };
+
 
 
