@@ -4,9 +4,10 @@ dotenv.config();
 
 const transporter = nodemailer.createTransport({
   service: 'gmail',
+  host: smtp.gmail.com
   auth: {
-    user: process.env.MAIL_USER,     // your Gmail address
-    pass: process.env.MAIL_PASS      // app password (not your Gmail password)
+    user: process.env.MAIL_USER,     
+    pass: process.env.MAIL_PASS      
   }
 });
 
@@ -20,10 +21,10 @@ export const sendEmail = async (to, subject, text) => {
 
   try {
     await transporter.sendMail(mailOptions);
-    console.log(`✅ Email sent to ${to}`);
+    console.log(`Email sent to ${to}`);
     return true;
   } catch (err) {
-    console.error('❌ Email send error:', err.message);
+    console.error('Email send error:', err.message);
     return false;
   }
 };
