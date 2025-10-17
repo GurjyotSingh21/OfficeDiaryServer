@@ -124,41 +124,41 @@ export const submitTaskLogController = async (req, res) => {
       return res.status(403).json({ message: 'You are not allowed to submit logs for this task' });
     }
 
-    const firstPhoto = photos[0];
-
     const { rows } = await pool.query(
-      `INSERT INTO task_logs (task_id, user_id, log, hours_worked, image_url, latitude, longitude, captured_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO task_logs (task_id, user_id, log, hours_worked, photos)
+       VALUES ($1, $2, $3, $4, $5::jsonb)
        RETURNING *`,
-      [
-        taskId,
-        userId,
-        log,
-        hoursWorked,
-        firstPhoto.imageUrl,
-        firstPhoto.latitude,
-        firstPhoto.longitude,
-        firstPhoto.capturedAt || new Date()
-      ]
+      [taskId, userId, log, hoursWorked, JSON.stringify(photos)]
     );
 
     res.status(200).json({
       message: 'Log submitted',
-      entry: {
-        ...rows[0],
-        photos: [
-          {
-            image_url: rows[0].image_url,
-            latitude: rows[0].latitude,
-            longitude: rows[0].longitude,
-            captured_at: rows[0].captured_at
-          }
-        ]
-      }
+      entry: rows[0]
     });
 
   } catch (err) {
     console.error('❌ Log submission error:', err);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+
+export const uploadImageController = async (req, res) => {
+  try {
+    const file = req.file;
+    if (!file) {
+      return res.status(400).json({ message: 'Image file is required' });
+    }
+
+    const imageUrl = await uploadImage({
+      buffer: file.buffer,
+      filename: file.originalname,
+      mimetype: file.mimetype
+    });
+
+    res.status(200).json({ imageUrl });
+  } catch (err) {
+    console.error('❌ Image upload error:', err);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
@@ -264,8 +264,7 @@ export const getTaskLogsController = async (req, res) => {
 
     const baseQuery = `
       SELECT 
-        l.id, l.log AS daily_log, l.created_at,
-        l.image_url, l.latitude, l.longitude, l.captured_at,
+        l.id, l.log AS daily_log, l.created_at, l.hours_worked, l.photos,
         t.title, t.status, t.priority,
         u1.name AS assigned_to_name,
         u2.name AS assigned_by_name
@@ -290,17 +289,13 @@ export const getTaskLogsController = async (req, res) => {
       id: row.id,
       daily_log: row.daily_log,
       created_at: row.created_at,
+      hours_worked: row.hours_worked,
       title: row.title,
       status: row.status,
       priority: row.priority,
       assigned_to_name: row.assigned_to_name,
       assigned_by_name: row.assigned_by_name,
-      photos: row.image_url ? [{
-        image_url: row.image_url,
-        latitude: row.latitude,
-        longitude: row.longitude,
-        captured_at: row.captured_at
-      }] : []
+      photos: row.photos || []
     }));
 
     res.json({ success: true, logs });

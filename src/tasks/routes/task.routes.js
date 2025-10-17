@@ -12,11 +12,16 @@ import {
   getAllInProgressTasks,
   getAllCompletedTasks,
   deleteTask,
-  getTaskLogsController
+  getTaskLogsController,
+  uploadImageController
 } from '../controllers/task.controller.js';
 import multerUtils from "../../utils/multer.js";
 import { requireAuth, authenticateAdmin } from '../../auth/middlewares/auth.middleware.js';
 import { allowRoles } from '../../auth/middlewares/role.middleware.js';
+import multer from 'multer';
+import compressImage from '../../utils/compressImage.js';
+const upload = multer();
+
 const router = express.Router();
 const uploadSingleFile = multerUtils.uploadSingleFile;
 // Task creation (with hierarchy check)
@@ -34,6 +39,8 @@ router.put('/status', requireAuth, updateTaskStatusController);
 // Daily log submission
 router.post('/log', requireAuth, submitTaskLogController);
 router.get('/logs', requireAuth, getTaskLogsController);
+router.post('/upload-image', requireAuth, upload.single('image'), uploadImageController,compressImage);
+
 // Employee dashboard tabs
 router.get('/todo', requireAuth, getTodoTasks);
 router.get('/in-progress', requireAuth, getInProgressTasks);
