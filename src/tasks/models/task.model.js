@@ -50,19 +50,29 @@ export const updateTaskStatus = async (taskId, userId, newStatus) => {
     'Completed': []
   };
 
-  const { rows } = await pool.query(`SELECT status FROM tasks WHERE id = $1 AND assigned_to = $2`, [taskId, userId]);
-  if (rows.length === 0) throw new Error('Unauthorized or task not found');
+  const { rows } = await pool.query(
+    `SELECT status, assigned_to FROM tasks WHERE id = $1`,
+    [taskId]
+  );
 
-  const currentStatus = rows[0].status;
+  if (!rows.length) throw new Error('Task not found');
+
+  const task = rows[0];
+  if (task.assigned_to !== userId) {
+    throw new Error('Only the assigned user can update task status');
+  }
+
+  const currentStatus = task.status;
   if (!validTransitions[currentStatus].includes(newStatus)) {
     throw new Error(`Invalid transition from ${currentStatus} to ${newStatus}`);
   }
 
   const query = newStatus === 'Completed'
-    ? `UPDATE tasks SET status = $1, completed_at = NOW() WHERE id = $2 AND assigned_to = $3 RETURNING *`
-    : `UPDATE tasks SET status = $1 WHERE id = $2 AND assigned_to = $3 RETURNING *`;
+    ? `UPDATE tasks SET status = $1, completed_at = NOW() WHERE id = $2 RETURNING *`
+    : `UPDATE tasks SET status = $1 WHERE id = $2 RETURNING *`;
 
-  const result = await pool.query(query, [newStatus, taskId, userId]);
+  const result = await pool.query(query, [newStatus, taskId]);
   return result.rows[0];
 };
+
 

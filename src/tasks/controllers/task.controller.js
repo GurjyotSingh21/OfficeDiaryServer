@@ -92,12 +92,18 @@ export const updateTaskStatusController = async (req, res) => {
   try {
     const userId = req.user.id;
     const { taskId, status } = req.body;
+
+    if (!taskId || !status) {
+      return res.status(400).json({ message: 'taskId and status are required' });
+    }
+
     const updated = await updateTaskStatus(taskId, userId, status);
     res.json({ message: 'Task updated', task: updated });
   } catch (err) {
     res.status(403).json({ message: err.message });
   }
 };
+
 
 // Submit daily log
 export const submitTaskLogController = async (req, res) => {
