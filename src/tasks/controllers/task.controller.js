@@ -81,9 +81,10 @@ export const getAllTasksController = async (req, res) => {
     }
 
     const tasks = await getAllTasks();
-    res.json({ success: true, data: tasks });
+    res.status(200).json({ success: true, data: tasks });
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    console.error('❌ Task fetch error:', err.stack || err.message || err);
+    res.status(500).json({ message: 'Internal server error' });
   }
 };
 
@@ -160,7 +161,6 @@ export const submitTaskLogController = async (req, res) => {
     res.status(500).json({ message: 'Internal server error' });
   }
 };
-
 
 
 export const uploadImageController = async (req, res) => {
