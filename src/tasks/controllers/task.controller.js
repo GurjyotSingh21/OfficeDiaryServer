@@ -111,6 +111,17 @@ export const submitTaskLogController = async (req, res) => {
       return res.status(400).json({ message: 'At least one photo is required' });
     }
 
+    for (const photo of photos) {
+      if (
+        typeof photo.imageUrl !== 'string' ||
+        typeof photo.latitude !== 'number' ||
+        typeof photo.longitude !== 'number' ||
+        typeof photo.capturedAt !== 'string'
+      ) {
+        return res.status(400).json({ message: 'Invalid photo metadata' });
+      }
+    }
+
     const { rows: taskRows } = await pool.query(
       `SELECT assigned_to FROM tasks WHERE id = $1`,
       [taskId]
@@ -137,10 +148,11 @@ export const submitTaskLogController = async (req, res) => {
     });
 
   } catch (err) {
-    console.error('❌ Log submission error:', err);
+    console.error('❌ Log submission error:', err.stack || err.message || err);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
+
 
 
 export const uploadImageController = async (req, res) => {
@@ -158,7 +170,7 @@ export const uploadImageController = async (req, res) => {
 
     res.status(200).json({ imageUrl });
   } catch (err) {
-    console.error('❌ Image upload error:', err);
+    console.error('❌ Image upload error:', err.stack || err.message || err);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
