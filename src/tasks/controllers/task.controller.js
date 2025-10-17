@@ -60,9 +60,22 @@ export const getMyTasks = async (req, res) => {
     };
 
     tasks.forEach(task => {
-      if (task.status === 'To-Do') grouped.todo.push(task);
-      else if (task.status === 'In-Progress') grouped.inProgress.push(task);
-      else if (task.status === 'Completed') grouped.completed.push(task);
+      const enriched = {
+        id: task.id,
+        title: task.title,
+        description: task.description,
+        status: task.status,
+        priority: task.priority,
+        created_at: task.created_at,
+        assigned_to: task.assigned_to,
+        assigned_by: task.assigned_by,
+        assigned_to_name: task.assigned_to_name,
+        assigned_by_name: task.assigned_by_name
+      };
+
+      if (task.status === 'To-Do') grouped.todo.push(enriched);
+      else if (task.status === 'In-Progress') grouped.inProgress.push(enriched);
+      else if (task.status === 'Completed') grouped.completed.push(enriched);
     });
 
     res.json({ success: true, data: grouped });
@@ -70,6 +83,7 @@ export const getMyTasks = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+
 
 // Admin: get all tasks
 export const getAllTasksController = async (req, res) => {

@@ -33,7 +33,6 @@ export const sendOtp = async (req, res) => {
 
 
 
-
 // 📲 POST /api/profile/verify-otp
 export const verifyOtp = async (req, res) => {
   const { identifier, otp } = req.body; // must be phone number

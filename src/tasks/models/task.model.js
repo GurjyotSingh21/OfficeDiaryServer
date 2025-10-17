@@ -15,11 +15,20 @@ export const createTask = async (title, description, priority, assignedTo, assig
 // Get tasks for a specific user
 export const getTasksForUser = async (userId) => {
   const result = await pool.query(
-    `SELECT * FROM tasks WHERE assigned_to = $1 ORDER BY created_at DESC`,
+    `SELECT 
+       t.*, 
+       u1.name AS assigned_to_name, 
+       u2.name AS assigned_by_name 
+     FROM tasks t
+     LEFT JOIN users u1 ON t.assigned_to = u1.id
+     LEFT JOIN users u2 ON t.assigned_by = u2.id
+     WHERE t.assigned_to = $1 OR t.assigned_by = $1
+     ORDER BY t.created_at DESC`,
     [userId]
   );
   return result.rows;
 };
+
 
 // Get all tasks (admin only)
 export const getAllTasks = async () => {
