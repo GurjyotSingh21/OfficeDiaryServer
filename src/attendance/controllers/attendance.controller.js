@@ -284,6 +284,273 @@ export const getAllOfflineTimeSummary = async (req, res) => {
 };
 
 
+export const startOvertime = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const startTime = dayjs().toISOString();
+
+    await pool.query(
+      `INSERT INTO overtime_logs (user_id, start_time)
+       VALUES ($1, $2)`,
+      [userId, startTime]
+    );
+
+    res.json({ message: 'Overtime started', start_time: startTime });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+
+export const endOvertime = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const { rows } = await pool.query(
+      `SELECT id, start_time FROM overtime_logs
+       WHERE user_id = $1 AND end_time IS NULL
+       ORDER BY start_time DESC LIMIT 1`,
+      [userId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'No active overtime session found' });
+    }
+
+    const { id, start_time } = rows[0];
+    const endTime = dayjs().toISOString();
+    const duration = dayjs(endTime).diff(dayjs(start_time), 'minute');
+
+    await pool.query(
+      `UPDATE overtime_logs
+       SET end_time = $1, duration_minutes = $2
+       WHERE id = $3`,
+      [endTime, duration, id]
+    );
+
+    res.json({
+      message: 'Overtime ended',
+      duration_minutes: duration,
+      end_time: dayjs(endTime).tz('Asia/Kolkata').format('YYYY-MM-DD HH:mm')
+    });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+
+export const getMyOvertimeSummary = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const { rows } = await pool.query(
+      `SELECT
+         u.name,
+         TO_CHAR(o.start_time AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') AS date,
+         TO_CHAR(o.start_time AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS start_time,
+         TO_CHAR(o.end_time AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS end_time,
+         o.duration_minutes
+       FROM overtime_logs o
+       JOIN users u ON o.user_id = u.id
+       WHERE o.user_id = $1
+       ORDER BY o.start_time DESC`,
+      [userId]
+    );
+
+    const logs = rows.map(row => ({
+      name: row.name,
+      date: row.date,
+      start_time: row.start_time,
+      end_time: row.end_time,
+      total_duration: formatDuration(row.duration_minutes)
+    }));
+
+    res.json({ logs });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+
+export const getAllOvertimeSummary = async (req, res) => {
+  try {
+    const { period } = req.query;
+
+    let dateFilter = '';
+    if (period === 'today') {
+      dateFilter = `WHERE (o.start_time AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE`;
+    } else if (period === 'yesterday') {
+      dateFilter = `WHERE (o.start_time AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE - INTERVAL '1 day'`;
+    } else if (period === 'week') {
+      dateFilter = `WHERE o.start_time >= date_trunc('week', CURRENT_DATE)`;
+    } else if (period === 'month') {
+      dateFilter = `WHERE o.start_time >= date_trunc('month', CURRENT_DATE)`;
+    }
+
+    const { rows } = await pool.query(`
+      SELECT
+        u.id,
+        u.name,
+        u.role,
+        u.profilepic,
+        TO_CHAR(o.start_time AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') AS start_time,
+        TO_CHAR(o.end_time AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') AS end_time,
+        o.reason,
+        o.work_log,
+        o.duration_minutes
+      FROM overtime_logs o
+      JOIN users u ON o.user_id = u.id
+      ${dateFilter}
+      ORDER BY o.start_time DESC
+    `);
+
+    const logs = rows.map(row => ({
+      id: row.id,
+      name: row.name,
+      role: row.role,
+      profilepic: row.profilepic,
+      start_time: row.start_time,
+      end_time: row.end_time,
+      reason: row.reason,
+      work_log: row.work_log,
+      duration_minutes: row.duration_minutes
+    }));
+
+    res.json({ period, logs });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+export const getOvertimeTimer = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const { rows } = await pool.query(
+      `SELECT start_time, end_time FROM overtime_logs
+       WHERE user_id = $1
+       ORDER BY start_time DESC`,
+      [userId]
+    );
+
+    if (!rows.length) {
+      return res.json({
+        running: false,
+        lastSession: "00H:00M",
+        weekly: "00H:00M"
+      });
+    }
+
+    const latest = rows[0];
+    const now = new Date();
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - now.getDay() + 1);
+    monday.setHours(0, 0, 0, 0);
+
+    let weeklyMs = 0;
+    rows.forEach(({ start_time, end_time }) => {
+      if (end_time && new Date(start_time) >= monday) {
+        weeklyMs += new Date(end_time) - new Date(start_time);
+      }
+    });
+
+    const format = (ms) => {
+      const h = String(Math.floor(ms / 3600000)).padStart(2, '0');
+      const m = String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0');
+      return `${h}H:${m}M`;
+    };
+
+    if (!latest.end_time) {
+      const activeMs = now - new Date(latest.start_time);
+      const h = Math.floor(activeMs / 3600000);
+      const m = Math.floor((activeMs % 3600000) / 60000);
+      return res.json({
+        running: true,
+        hours: h,
+        minutes: m,
+        weekly: format(weeklyMs)
+      });
+    }
+
+    const sessionMs = new Date(latest.end_time) - new Date(latest.start_time);
+    res.json({
+      running: false,
+      lastSession: format(sessionMs),
+      weekly: format(weeklyMs)
+    });
+  } catch (err) {
+    console.error('Overtime timer error:', err);
+    res.status(500).json({ message: 'Internal error', error: err.message });
+  }
+};
+
+export const getTodayOvertimeStatus = async (req, res) => {
+  const userId = req.user.id;
+
+  const { rows } = await pool.query(
+    `SELECT start_time, end_time FROM overtime_logs
+     WHERE user_id = $1 AND (start_time AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE
+     ORDER BY start_time DESC LIMIT 1`,
+    [userId]
+  );
+
+  const started = !!rows[0];
+  const ended = started && !!rows[0].end_time;
+
+  res.json({ started, ended });
+};
+
+export const getOvertimeInEmployees = async (req, res) => {
+  try {
+    const today = dayjs().tz('Asia/Kolkata').format('YYYY-MM-DD');
+
+    const { rows } = await pool.query(`
+      SELECT
+        u.id,
+        u.name,
+        u.role,
+        u.profilepic,
+        TO_CHAR(o.start_time AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS start_time
+      FROM overtime_logs o
+      JOIN users u ON o.user_id = u.id
+      WHERE o.end_time IS NULL
+        AND (o.start_time AT TIME ZONE 'Asia/Kolkata')::date = $1
+      ORDER BY o.start_time DESC
+    `, [today]);
+
+    res.json({ date: today, overtimeIn: rows });
+  } catch (err) {
+    res.status(500).json({ message: 'Internal error', error: err.message });
+  }
+};
+
+export const getOvertimeOutEmployees = async (req, res) => {
+  try {
+    const today = dayjs().tz('Asia/Kolkata').format('YYYY-MM-DD');
+
+    const { rows } = await pool.query(`
+      SELECT
+        u.id,
+        u.name,
+        u.role,
+        u.profilepic,
+        TO_CHAR(o.start_time AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS start_time,
+        TO_CHAR(o.end_time AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS end_time,
+        o.duration_minutes
+      FROM overtime_logs o
+      JOIN users u ON o.user_id = u.id
+      WHERE o.end_time IS NOT NULL
+        AND (o.start_time AT TIME ZONE 'Asia/Kolkata')::date = $1
+      ORDER BY o.end_time DESC
+    `, [today]);
+
+    res.json({ date: today, overtimeOut: rows });
+  } catch (err) {
+    res.status(500).json({ message: 'Internal error', error: err.message });
+  }
+};
+
+
 export const getTodayStatus = async (req, res) => {
   const userId = req.user.id;
 
