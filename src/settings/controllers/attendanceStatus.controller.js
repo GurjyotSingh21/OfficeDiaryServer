@@ -7,8 +7,9 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 
 const formatIST = (timestamp) => {
-  return timestamp ? dayjs(timestamp).format('YYYY-MM-DD HH:mm:ss') : null;
+  return timestamp ? dayjs(timestamp).tz('Asia/Kolkata').format('YYYY-MM-DD HH:mm:ss') : null;
 };
+
 
 
 export const getClockedOutEmployees = async (req, res) => {
