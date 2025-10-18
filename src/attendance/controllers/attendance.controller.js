@@ -173,7 +173,7 @@ export const getMyOfflineTime = async (req, res) => {
     for (const row of rows) {
       const breaks = await pool.query(`
         SELECT break_start, break_end
-        FROM break
+        FROM breaks
         WHERE user_id = $1
           AND break_start >= $2
           AND break_start <= $3
@@ -206,6 +206,7 @@ export const getMyOfflineTime = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+
 
 
 
@@ -248,7 +249,7 @@ export const getAllOfflineTimeSummary = async (req, res) => {
     for (const row of rows) {
       const breaks = await pool.query(`
         SELECT break_start, break_end
-        FROM break
+        FROM breaks
         WHERE user_id = $1
           AND break_start >= $2
           AND break_start <= $3
@@ -281,7 +282,6 @@ export const getAllOfflineTimeSummary = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
-
 
 
 export const getTodayStatus = async (req, res) => {
