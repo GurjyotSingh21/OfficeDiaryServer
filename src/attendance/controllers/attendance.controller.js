@@ -139,7 +139,18 @@ export const getMyOfflineTime = async (req, res) => {
     const userId = req.user.id;
     const { period } = req.query;
 
-    let query = `
+    let dateFilter = '';
+    if (period === 'today') {
+      dateFilter = `AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE`;
+    } else if (period === 'yesterday') {
+      dateFilter = `AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE - INTERVAL '1 day'`;
+    } else if (period === 'week') {
+      dateFilter = `AND a.check_in >= date_trunc('week', CURRENT_DATE)`;
+    } else if (period === 'month') {
+      dateFilter = `AND a.check_in >= date_trunc('month', CURRENT_DATE)`;
+    }
+
+    const { rows } = await pool.query(`
       SELECT
         u.id,
         u.name,
@@ -148,36 +159,47 @@ export const getMyOfflineTime = async (req, res) => {
         (a.check_in AT TIME ZONE 'Asia/Kolkata')::date AS date,
         TO_CHAR(a.check_in AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_in,
         TO_CHAR(a.check_out AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_out,
-        COALESCE(a.offline_time, 0) AS offline_minutes
+        a.check_in,
+        a.check_out
       FROM attendance a
       JOIN users u ON a.user_id = u.id
       WHERE a.user_id = $1 AND a.check_out IS NOT NULL
-    `;
+      ${dateFilter}
+      ORDER BY a.check_in DESC
+    `, [userId]);
 
-    if (period === 'today') {
-      query += ` AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE`;
-    } else if (period === 'yesterday') {
-      query += ` AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE - INTERVAL '1 day'`;
-    } else if (period === 'week') {
-      query += ` AND a.check_in >= date_trunc('week', CURRENT_DATE)`;
-    } else if (period === 'month') {
-      query += ` AND a.check_in >= date_trunc('month', CURRENT_DATE)`;
+    const logs = [];
+
+    for (const row of rows) {
+      const breaks = await pool.query(`
+        SELECT break_start, break_end
+        FROM break
+        WHERE user_id = $1
+          AND break_start >= $2
+          AND break_start <= $3
+      `, [userId, row.check_in, row.check_out]);
+
+      let offlineMinutes = 0;
+      for (const b of breaks.rows) {
+        const start = dayjs(b.break_start);
+        const end = b.break_end ? dayjs(b.break_end) : dayjs();
+        const duration = end.diff(start, 'minute');
+        offlineMinutes += Math.max(0, duration - 60);
+      }
+
+      if (offlineMinutes > 0) {
+        logs.push({
+          id: row.id,
+          name: row.name,
+          role: row.role,
+          profilepic: row.profilepic,
+          date: row.date,
+          check_in: row.check_in,
+          check_out: row.check_out,
+          offline_time: formatDuration(offlineMinutes)
+        });
+      }
     }
-
-    query += ` ORDER BY a.check_in DESC`;
-
-    const result = await pool.query(query, [userId]);
-
-    const logs = result.rows.map(row => ({
-      id: row.id,
-      name: row.name,
-      role: row.role,
-      profilepic: row.profilepic,
-      date: row.date,
-      check_in: row.check_in,
-      check_out: row.check_out,
-      offline_time: formatDuration(row.offline_minutes)
-    }));
 
     res.json({ period, logs });
   } catch (err) {
@@ -186,11 +208,24 @@ export const getMyOfflineTime = async (req, res) => {
 };
 
 
+
+
 export const getAllOfflineTimeSummary = async (req, res) => {
   try {
     const { period } = req.query;
 
-    let query = `
+    let dateFilter = '';
+    if (period === 'today') {
+      dateFilter = `AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE`;
+    } else if (period === 'yesterday') {
+      dateFilter = `AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE - INTERVAL '1 day'`;
+    } else if (period === 'week') {
+      dateFilter = `AND a.check_in >= date_trunc('week', CURRENT_DATE)`;
+    } else if (period === 'month') {
+      dateFilter = `AND a.check_in >= date_trunc('month', CURRENT_DATE)`;
+    }
+
+    const { rows } = await pool.query(`
       SELECT
         u.id,
         u.name,
@@ -199,36 +234,47 @@ export const getAllOfflineTimeSummary = async (req, res) => {
         (a.check_in AT TIME ZONE 'Asia/Kolkata')::date AS date,
         TO_CHAR(a.check_in AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_in,
         TO_CHAR(a.check_out AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_out,
-        COALESCE(a.offline_time, 0) AS offline_minutes
+        a.check_in,
+        a.check_out
       FROM attendance a
       JOIN users u ON a.user_id = u.id
       WHERE a.check_out IS NOT NULL
-    `;
+      ${dateFilter}
+      ORDER BY date DESC, u.name
+    `);
 
-    if (period === 'today') {
-      query += ` AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE`;
-    } else if (period === 'yesterday') {
-      query += ` AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE - INTERVAL '1 day'`;
-    } else if (period === 'week') {
-      query += ` AND a.check_in >= date_trunc('week', CURRENT_DATE)`;
-    } else if (period === 'month') {
-      query += ` AND a.check_in >= date_trunc('month', CURRENT_DATE)`;
+    const logs = [];
+
+    for (const row of rows) {
+      const breaks = await pool.query(`
+        SELECT break_start, break_end
+        FROM break
+        WHERE user_id = $1
+          AND break_start >= $2
+          AND break_start <= $3
+      `, [row.id, row.check_in, row.check_out]);
+
+      let offlineMinutes = 0;
+      for (const b of breaks.rows) {
+        const start = dayjs(b.break_start);
+        const end = b.break_end ? dayjs(b.break_end) : dayjs();
+        const duration = end.diff(start, 'minute');
+        offlineMinutes += Math.max(0, duration - 60);
+      }
+
+      if (offlineMinutes > 0) {
+        logs.push({
+          id: row.id,
+          name: row.name,
+          role: row.role,
+          profilepic: row.profilepic,
+          date: row.date,
+          check_in: row.check_in,
+          check_out: row.check_out,
+          offline_time: formatDuration(offlineMinutes)
+        });
+      }
     }
-
-    query += ` ORDER BY date DESC, u.name`;
-
-    const result = await pool.query(query);
-
-    const logs = result.rows.map(row => ({
-      id: row.id,
-      name: row.name,
-      role: row.role,
-      profilepic: row.profilepic,
-      date: row.date,
-      check_in: row.check_in,
-      check_out: row.check_out,
-      offline_time: formatDuration(row.offline_minutes)
-    }));
 
     res.json({ period, logs });
   } catch (err) {
