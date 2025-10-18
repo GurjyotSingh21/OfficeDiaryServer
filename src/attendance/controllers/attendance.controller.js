@@ -141,29 +141,38 @@ export const getMyOfflineTime = async (req, res) => {
 
     let query = `
       SELECT
-        (check_in AT TIME ZONE 'Asia/Kolkata')::date AS date,
-        TO_CHAR(check_in AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_in,
-        TO_CHAR(check_out AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_out,
-        COALESCE(offline_time, 0) AS offline_minutes
-      FROM attendance
-      WHERE user_id = $1 AND check_out IS NOT NULL
+        u.id,
+        u.name,
+        u.role,
+        u.profilepic,
+        (a.check_in AT TIME ZONE 'Asia/Kolkata')::date AS date,
+        TO_CHAR(a.check_in AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_in,
+        TO_CHAR(a.check_out AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_out,
+        COALESCE(a.offline_time, 0) AS offline_minutes
+      FROM attendance a
+      JOIN users u ON a.user_id = u.id
+      WHERE a.user_id = $1 AND a.check_out IS NOT NULL
     `;
 
     if (period === 'today') {
-      query += ` AND (check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE`;
+      query += ` AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE`;
     } else if (period === 'yesterday') {
-      query += ` AND (check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE - INTERVAL '1 day'`;
+      query += ` AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE - INTERVAL '1 day'`;
     } else if (period === 'week') {
-      query += ` AND check_in >= date_trunc('week', CURRENT_DATE)`;
+      query += ` AND a.check_in >= date_trunc('week', CURRENT_DATE)`;
     } else if (period === 'month') {
-      query += ` AND check_in >= date_trunc('month', CURRENT_DATE)`;
+      query += ` AND a.check_in >= date_trunc('month', CURRENT_DATE)`;
     }
 
-    query += ` ORDER BY check_in DESC`;
+    query += ` ORDER BY a.check_in DESC`;
 
     const result = await pool.query(query, [userId]);
 
     const logs = result.rows.map(row => ({
+      id: row.id,
+      name: row.name,
+      role: row.role,
+      profilepic: row.profilepic,
       date: row.date,
       check_in: row.check_in,
       check_out: row.check_out,
@@ -176,14 +185,17 @@ export const getMyOfflineTime = async (req, res) => {
   }
 };
 
+
 export const getAllOfflineTimeSummary = async (req, res) => {
   try {
     const { period } = req.query;
 
     let query = `
       SELECT
-        u.id AS user_id,
+        u.id,
         u.name,
+        u.role,
+        u.profilepic,
         (a.check_in AT TIME ZONE 'Asia/Kolkata')::date AS date,
         TO_CHAR(a.check_in AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_in,
         TO_CHAR(a.check_out AT TIME ZONE 'Asia/Kolkata', 'HH24:MI') AS check_out,
@@ -208,8 +220,10 @@ export const getAllOfflineTimeSummary = async (req, res) => {
     const result = await pool.query(query);
 
     const logs = result.rows.map(row => ({
-      user_id: row.user_id,
+      id: row.id,
       name: row.name,
+      role: row.role,
+      profilepic: row.profilepic,
       date: row.date,
       check_in: row.check_in,
       check_out: row.check_out,
@@ -221,6 +235,7 @@ export const getAllOfflineTimeSummary = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+
 
 
 export const getTodayStatus = async (req, res) => {
