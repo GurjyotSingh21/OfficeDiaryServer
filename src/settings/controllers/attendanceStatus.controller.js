@@ -18,18 +18,18 @@ export const getClockedOutEmployees = async (req, res) => {
         u.name,
         u.role,
         u.profilepic,
-        (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockintime,
-        (a.check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockouttime,
+        a.check_in AS clockintime,
+        a.check_out AS clockouttime,
         CASE 
-          WHEN (a.check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::time < '17:55:00' THEN 'early clockout'
-          WHEN (a.check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::time > '18:30:00' THEN 'late clockout'
+          WHEN a.check_out::time < '17:55:00' THEN 'early clockout'
+          WHEN a.check_out::time > '18:30:00' THEN 'late clockout'
           ELSE 'on_time'
         END AS status
       FROM users u
       JOIN attendance a ON u.id = a.user_id
-      WHERE (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE
-        AND a.check_out IS NOT NULL
-        AND u.role != 'admin';
+      WHERE a.check_out IS NOT NULL
+        AND u.role != 'admin'
+        AND (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::date = (NOW() AT TIME ZONE 'Asia/Kolkata')::date;
     `);
 
     res.json({
@@ -47,6 +47,7 @@ export const getClockedOutEmployees = async (req, res) => {
 };
 
 
+
 export const getClockedInEmployees = async (req, res) => {
   try {
     const result = await db.query(`
@@ -55,17 +56,17 @@ export const getClockedInEmployees = async (req, res) => {
         u.name,
         u.role,
         u.profilepic,
-        (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockintime,
+        a.check_in AS clockintime,
         CASE 
-          WHEN (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::time < '09:55:00' THEN 'early_clockin'
-          WHEN (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::time > '10:05:00' THEN 'late'
+          WHEN a.check_in::time < '09:55:00' THEN 'early_clockin'
+          WHEN a.check_in::time > '10:05:00' THEN 'late'
           ELSE 'on_time'
         END AS status
       FROM users u
       JOIN attendance a ON u.id = a.user_id
-      WHERE (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE
-        AND a.check_out IS NULL
-        AND u.role != 'admin';
+      WHERE a.check_out IS NULL
+        AND a.role != 'admin'
+        AND (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::date = (NOW() AT TIME ZONE 'Asia/Kolkata')::date;
     `);
 
     res.json({
@@ -95,7 +96,7 @@ export const getNotClockedInEmployees = async (req, res) => {
           SELECT 1
           FROM attendance a
           WHERE a.user_id = u.id
-            AND (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE
+            AND (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::date = (NOW() AT TIME ZONE 'Asia/Kolkata')::date
         );
     `);
 
@@ -105,3 +106,4 @@ export const getNotClockedInEmployees = async (req, res) => {
     res.status(500).json({ success: false, message: 'Error fetching not clocked-in employees' });
   }
 };
+
