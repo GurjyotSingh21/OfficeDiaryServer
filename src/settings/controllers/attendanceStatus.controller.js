@@ -28,8 +28,8 @@ export const getClockedOutEmployees = async (req, res) => {
       FROM users u
       JOIN attendance a ON u.id = a.user_id
       WHERE a.check_out IS NOT NULL
-        AND u.role != 'admin'
-        AND (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::date = (NOW() AT TIME ZONE 'Asia/Kolkata')::date;
+        AND a.check_in::date = CURRENT_DATE
+        AND u.role != 'admin';
     `);
 
     res.json({
@@ -45,6 +45,7 @@ export const getClockedOutEmployees = async (req, res) => {
     res.status(500).json({ success: false, message: 'Error fetching clocked-out employees' });
   }
 };
+
 
 
 
@@ -65,8 +66,8 @@ export const getClockedInEmployees = async (req, res) => {
       FROM users u
       JOIN attendance a ON u.id = a.user_id
       WHERE a.check_out IS NULL
-        AND a.role != 'admin'
-        AND (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::date = (NOW() AT TIME ZONE 'Asia/Kolkata')::date;
+        AND a.check_in::date = CURRENT_DATE
+        AND u.role != 'admin';
     `);
 
     res.json({
@@ -96,7 +97,7 @@ export const getNotClockedInEmployees = async (req, res) => {
           SELECT 1
           FROM attendance a
           WHERE a.user_id = u.id
-            AND (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::date = (NOW() AT TIME ZONE 'Asia/Kolkata')::date
+            AND a.check_in::date = CURRENT_DATE
         );
     `);
 
@@ -106,4 +107,3 @@ export const getNotClockedInEmployees = async (req, res) => {
     res.status(500).json({ success: false, message: 'Error fetching not clocked-in employees' });
   }
 };
-
