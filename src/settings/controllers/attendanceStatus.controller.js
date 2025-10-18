@@ -10,42 +10,6 @@ const formatIST = (timestamp) => {
   return timestamp ? dayjs.utc(timestamp).tz('Asia/Kolkata').format('YYYY-MM-DD HH:mm:ss') : null;
 };
 
-// 🟢 Clocked In
-export const getClockedInEmployees = async (req, res) => {
-  try {
-    const result = await db.query(`
-      SELECT 
-        u.id,
-        u.name,
-        u.role,
-        u.profilepic,
-        (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockintime,
-        CASE 
-          WHEN (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::time < '09:55:00' THEN 'early_clockin'
-          WHEN (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::time > '10:05:00' THEN 'late'
-          ELSE 'on_time'
-        END AS status
-      FROM users u
-      JOIN attendance a ON u.id = a.user_id
-      WHERE (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE
-        AND a.check_out IS NULL
-        AND u.role != 'admin';
-    `);
-
-    res.json({
-      success: true,
-      data: result.rows.map(row => ({
-        ...row,
-        clockInTime: formatIST(row.clockintime)
-      }))
-    });
-  } catch (err) {
-    console.error('Clocked-in fetch error:', err.message);
-    res.status(500).json({ success: false, message: 'Error fetching clocked-in employees' });
-  }
-};
-
-// 🔴 Clocked Out
 export const getClockedOutEmployees = async (req, res) => {
   try {
     const result = await db.query(`
@@ -54,16 +18,16 @@ export const getClockedOutEmployees = async (req, res) => {
         u.name,
         u.role,
         u.profilepic,
-        (a.check_in AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockintime,
-        (a.check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS clockouttime,
+        a.check_in AS clockintime,
+        a.check_out AS clockouttime,
         CASE 
-          WHEN (a.check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::time < '17:55:00' THEN 'early clockout'
-          WHEN (a.check_out AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata')::time > '18:30:00' THEN 'late clockout'
+          WHEN a.check_out::time < '17:55:00' THEN 'early clockout'
+          WHEN a.check_out::time > '18:30:00' THEN 'late clockout'
           ELSE 'on_time'
         END AS status
       FROM users u
       JOIN attendance a ON u.id = a.user_id
-      WHERE (a.check_in AT TIME ZONE 'Asia/Kolkata')::date = CURRENT_DATE
+      WHERE a.check_in::date = CURRENT_DATE
         AND a.check_out IS NOT NULL
         AND u.role != 'admin';
     `);
@@ -81,6 +45,41 @@ export const getClockedOutEmployees = async (req, res) => {
     res.status(500).json({ success: false, message: 'Error fetching clocked-out employees' });
   }
 };
+
+export const getClockedInEmployees = async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT 
+        u.id,
+        u.name,
+        u.role,
+        u.profilepic,
+        a.check_in AS clockintime,
+        CASE 
+          WHEN a.check_in::time < '09:55:00' THEN 'early_clockin'
+          WHEN a.check_in::time > '10:05:00' THEN 'late'
+          ELSE 'on_time'
+        END AS status
+      FROM users u
+      JOIN attendance a ON u.id = a.user_id
+      WHERE a.check_in::date = CURRENT_DATE
+        AND a.check_out IS NULL
+        AND u.role != 'admin';
+    `);
+
+    res.json({
+      success: true,
+      data: result.rows.map(row => ({
+        ...row,
+        clockInTime: formatIST(row.clockintime)
+      }))
+    });
+  } catch (err) {
+    console.error('Clocked-in fetch error:', err.message);
+    res.status(500).json({ success: false, message: 'Error fetching clocked-in employees' });
+  }
+};
+
 
 // 🚫 Not Clocked In
 export const getNotClockedInEmployees = async (req, res) => {
