@@ -1,4 +1,5 @@
 import express from "express";
+import compression from "compression";
 import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import { createRequire } from "module";
@@ -24,6 +25,7 @@ import deductionsalary from "./payroll/routes/payroll.routes.js";
 
 
 const app = express();
+app.use(compression());
 const swaggerFile = require("../swagger-output.json");
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerFile));
 //Middlewares
