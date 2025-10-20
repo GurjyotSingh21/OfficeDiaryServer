@@ -10,6 +10,7 @@
     "swagger": "node swagger-gen.cjs"
   },
   "dependencies": {
+    "@elastic/elasticsearch": "^9.1.1",
     "@sendgrid/mail": "^8.1.6",
     "@supabase/supabase-js": "^2.57.4",
     "axios": "^1.12.2",
