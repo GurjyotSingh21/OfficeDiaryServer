@@ -133,3 +133,56 @@ export const getTeamMembers = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch team members' });
   }
 };
+export const createProjectByAdmin = async (req, res) => {
+  const {
+    project_name,
+    description,
+    document_path,
+    start_date = new Date(), // default to today
+    department_id,
+    duration,
+    created_by,
+    priority,
+    category,
+    team_id,
+    status = 'Active' // default status
+  } = req.body;
+
+  if (!project_name || !created_by || !team_id || !priority || !category) {
+    return res.status(400).json({
+      success: false,
+      message: 'Missing required fields: project_name, created_by, team_id, priority, category'
+    });
+  }
+
+  try {
+    const result = await db.query(
+      `INSERT INTO projects (
+        project_name, description, document_path, start_date,
+        department_id, duration, created_by, priority,
+        category, team_id, status, created_at, updated_at
+      ) VALUES (
+        $1, $2, $3, $4,
+        $5, $6, $7, $8,
+        $9, $10, $11, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      ) RETURNING *`,
+      [
+        project_name, description, document_path, start_date,
+        department_id, duration, created_by, priority,
+        category, team_id, status
+      ]
+    );
+
+    res.json({
+      success: true,
+      message: 'Project created successfully',
+      project: result.rows[0]
+    });
+  } catch (err) {
+    console.error('Error creating project:', err.message);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to create project'
+    });
+  }
+};

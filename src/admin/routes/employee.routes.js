@@ -4,7 +4,8 @@ import { getEmployeeListWithStatus,   addTeamMember,
   assignTeamRole,
   removeTeamMember,
   blockTeamMember,
-  getTeamMembers } from '../controllers/employee.controller.js';
+  getTeamMembers,
+createProjectByAdmin } from '../controllers/employee.controller.js';
 
 const router = express.Router();
 
@@ -24,4 +25,6 @@ router.patch('/teams/:team_id/block-member', blockTeamMember);
 
 // Get all members of a team with name and profile
 router.get('/teams/:team_id/members', getTeamMembers);
+
+router.post('/projects/create', createProjectByAdmin);
 export default router;
