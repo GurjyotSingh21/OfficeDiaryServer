@@ -1,5 +1,4 @@
 import db from '../../config/db.js';
-import { esClient } from '../../utils/elasticsearch.js';
 
 export const getEmployeeListWithStatus = async (req, res) => {
   try {
@@ -42,47 +41,7 @@ export const getEmployeeListWithStatus = async (req, res) => {
 
 // Search employees by name or id or both
 
-export const searchEmployees = async (req, res) => {
-  const { name, id } = req.query;
 
-  try {
-    const query = {
-      bool: {
-        must: [],
-      }
-    };
-
-    if (name) {
-      query.bool.must.push({
-        match: { name }
-      });
-    }
-
-    if (id) {
-      query.bool.must.push({
-        match: { id }
-      });
-    }
-
-    const result = await esClient.search({
-      index: 'users',
-      query
-    });
-
-    res.json({
-      success: true,
-      message: 'Employee search successful.',
-      count: result.hits.total.value,
-      result: result.hits.hits.map(hit => hit._source)
-    });
-  } catch (err) {
-    console.error('Elasticsearch error:', err.message);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to search employees'
-    });
-  }
-};
 
 export const addTeamMember = async (req, res) => {
   const { team_id } = req.params;

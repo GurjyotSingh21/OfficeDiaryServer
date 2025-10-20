@@ -1,6 +1,6 @@
 import express from 'express';
 import { requireAuth} from '../../auth/middlewares/auth.middleware.js';
-import { getEmployeeListWithStatus, searchEmployees,   addTeamMember,
+import { getEmployeeListWithStatus,   addTeamMember,
   assignTeamRole,
   removeTeamMember,
   blockTeamMember,
@@ -10,7 +10,6 @@ const router = express.Router();
 
 router.get('/', requireAuth, getEmployeeListWithStatus);
 router.get('/test', getEmployeeListWithStatus);
-router.get('/search', requireAuth, searchEmployees);
 // Add a member to a team
 router.post('/teams/:team_id/add-member', addTeamMember);
 
