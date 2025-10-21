@@ -213,7 +213,7 @@ export const getMyOfflineTime = async (req, res) => {
 
 export const getAllOfflineTimeSummary = async (req, res) => {
   try {
-    const { period } = req.query;
+    const { period = 'today' } = req.query;
 
     let dateFilter = '';
     if (period === 'today') {
@@ -611,7 +611,8 @@ export const getAdminHoursSummary = async (req, res) => {
       SELECT
         u.id AS user_id,
         u.name,
-        SUM(EXTRACT(EPOCH FROM (a.check_out - a.check_in)) / 3600 - COALESCE(a.offline_time, 0)) AS hours
+        SUM(EXTRACT(EPOCH FROM (a.check_out - a.check_in)) / 3600) AS worked_hours,
+        SUM(COALESCE(a.offline_time, 0)) / 60 AS offline_hours
       FROM attendance a
       JOIN users u ON a.user_id = u.id
       WHERE a.check_out IS NOT NULL
@@ -636,7 +637,9 @@ export const getAdminHoursSummary = async (req, res) => {
       summary: result.rows.map(row => ({
         name: row.name,
         user_id: row.user_id,
-        hours: parseFloat(row.hours).toFixed(2)
+        worked_hours: parseFloat(row.worked_hours).toFixed(2),
+        offline_hours: parseFloat(row.offline_hours).toFixed(2),
+        total_hours: (parseFloat(row.worked_hours) + parseFloat(row.offline_hours)).toFixed(2)
       }))
     });
   } catch (err) {
@@ -644,24 +647,35 @@ export const getAdminHoursSummary = async (req, res) => {
   }
 };
 
+
 export const getWorkedHours = async (req, res) => {
   try {
     const userId = req.user.id;
     const { period } = req.query;
     const summary = await workedHoursService(userId, period);
 
-    const formattedSummary = summary.map(entry => ({
-      ...entry,
-      check_in: formatIST(entry.check_in),
-      check_out: formatIST(entry.check_out),
-      worked_hours: calculateDuration(entry.check_in, entry.check_out).toFixed(2)
-    }));
+    const formattedSummary = summary.map(entry => {
+      const checkIn = formatIST(entry.check_in);
+      const checkOut = formatIST(entry.check_out);
+      const worked = calculateDuration(entry.check_in, entry.check_out);
+      const offline = parseFloat(entry.offline_hours || 0);
+      return {
+        day: entry.day,
+        check_in: checkIn,
+        check_out: checkOut,
+        worked_hours: worked.toFixed(2),
+        offline_hours: offline.toFixed(2),
+        total_hours: (worked + offline).toFixed(2)
+      };
+    });
 
     res.json({ summary: formattedSummary });
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
 };
+
+
 
 export const getActiveSessionTimer = async (req, res) => {
   try {
