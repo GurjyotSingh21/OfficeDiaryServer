@@ -1,30 +1,31 @@
 import express from 'express';
-import { requireAuth} from '../../auth/middlewares/auth.middleware.js';
-import { getEmployeeListWithStatus,   addTeamMember,
+import { requireAuth } from '../../auth/middlewares/auth.middleware.js';
+import {
+  getEmployeeListWithStatus,
+  addTeamMember,
   assignTeamRole,
   removeTeamMember,
   blockTeamMember,
   getTeamMembers,
-createProjectByAdmin } from '../controllers/employee.controller.js';
+  createProjectByAdmin,
+  createTeam // ✅ NEW: Import createTeam controller
+} from '../controllers/employee.controller.js';
 
 const router = express.Router();
 
+// 🔍 Employee status
 router.get('/', requireAuth, getEmployeeListWithStatus);
 router.get('/test', getEmployeeListWithStatus);
-// Add a member to a team
-router.post('/teams/:team_id/add-member', addTeamMember);
 
-// Assign or update a member's role
-router.patch('/teams/:team_id/assign-role', assignTeamRole);
+// 👥 Team Management
+router.post('/teams/create', requireAuth, createTeam); // ✅ NEW: Create team with optional team leader
+router.post('/teams/:team_id/add-member', requireAuth, addTeamMember);
+router.patch('/teams/:team_id/assign-role', requireAuth, assignTeamRole);
+router.delete('/teams/:team_id/remove-member', requireAuth, removeTeamMember);
+router.patch('/teams/:team_id/block-member', requireAuth, blockTeamMember);
+router.get('/teams/:team_id/members', requireAuth, getTeamMembers);
 
-// Remove a member from a team
-router.delete('/teams/:team_id/remove-member', removeTeamMember);
+// 📁 Project Management
+router.post('/projects/create', requireAuth, createProjectByAdmin);
 
-// Block a member in a team
-router.patch('/teams/:team_id/block-member', blockTeamMember);
-
-// Get all members of a team with name and profile
-router.get('/teams/:team_id/members', getTeamMembers);
-
-router.post('/projects/create', createProjectByAdmin);
 export default router;

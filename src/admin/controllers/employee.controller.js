@@ -41,29 +41,81 @@ export const getEmployeeListWithStatus = async (req, res) => {
 
 // Search employees by name or id or both
 
+export const createTeam = async (req, res) => {
+  const { name, description, created_by, team_leader_id } = req.body;
+  const requesterRole = req.user.role;
+
+  const allowedRoles = ['admin', 'ceo', 'generalManager', 'productManager'];
+  if (!allowedRoles.includes(requesterRole)) {
+    return res.status(403).json({ success: false, message: 'Insufficient role to create team' });
+  }
+
+  if (!name || !created_by || !team_leader_id) {
+    return res.status(400).json({ success: false, message: 'Missing required fields: name, created_by, team_leader_id' });
+  }
+
+  try {
+    const result = await db.query(
+      `INSERT INTO teams (name, description, created_by, created_at)
+       VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
+       RETURNING *`,
+      [name, description, created_by]
+    );
+
+    const team = result.rows[0];
+
+    // Add creator as member
+    await db.query(
+      `INSERT INTO team_members (team_id, user_id, role, status)
+       VALUES ($1, $2, $3, 'active')`,
+      [team.id, created_by, requesterRole]
+    );
+
+    // Add team leader
+    await db.query(
+      `INSERT INTO team_members (team_id, user_id, role, status)
+       VALUES ($1, $2, 'teamLeader', 'active')`,
+      [team.id, team_leader_id]
+    );
+
+    res.json({ success: true, message: 'Team created successfully', team });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to create team' });
+  }
+};
 
 
 export const addTeamMember = async (req, res) => {
   const { team_id } = req.params;
   const { user_id, role } = req.body;
+  const requesterRole = req.user.role;
+
+  if (!canManage(requesterRole, role)) {
+    return res.status(403).json({ success: false, message: 'Insufficient role to assign this member' });
+  }
 
   try {
     const result = await db.query(
-      `INSERT INTO team_members (team_id, user_id, role) VALUES ($1, $2, $3) RETURNING *`,
+      `INSERT INTO team_members (team_id, user_id, role, status) VALUES ($1, $2, $3, 'active') RETURNING *`,
       [team_id, user_id, role]
     );
 
     res.json({ success: true, message: 'Member added successfully', member: result.rows[0] });
   } catch (err) {
-    console.error('Add member error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to add member' });
   }
 };
+
 
 // Assign or update role
 export const assignTeamRole = async (req, res) => {
   const { team_id } = req.params;
   const { user_id, role } = req.body;
+  const requesterRole = req.user.role;
+
+  if (!canManage(requesterRole, role)) {
+    return res.status(403).json({ success: false, message: 'Insufficient role to assign this role' });
+  }
 
   try {
     await db.query(
@@ -73,15 +125,26 @@ export const assignTeamRole = async (req, res) => {
 
     res.json({ success: true, message: 'Role updated successfully' });
   } catch (err) {
-    console.error('Assign role error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to assign role' });
   }
 };
+
 
 // Remove member from team
 export const removeTeamMember = async (req, res) => {
   const { team_id } = req.params;
   const { user_id } = req.body;
+  const requesterRole = req.user.role;
+
+  const { rows } = await db.query(
+    `SELECT role FROM team_members WHERE team_id = $1 AND user_id = $2`,
+    [team_id, user_id]
+  );
+
+  const targetRole = rows[0]?.role;
+  if (!targetRole || !canManage(requesterRole, targetRole)) {
+    return res.status(403).json({ success: false, message: 'Insufficient role to remove this member' });
+  }
 
   try {
     await db.query(
@@ -91,15 +154,26 @@ export const removeTeamMember = async (req, res) => {
 
     res.json({ success: true, message: 'Member removed successfully' });
   } catch (err) {
-    console.error('Remove member error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to remove member' });
   }
 };
+
 
 // Block member in team
 export const blockTeamMember = async (req, res) => {
   const { team_id } = req.params;
   const { user_id } = req.body;
+  const requesterRole = req.user.role;
+
+  const { rows } = await db.query(
+    `SELECT role FROM team_members WHERE team_id = $1 AND user_id = $2`,
+    [team_id, user_id]
+  );
+
+  const targetRole = rows[0]?.role;
+  if (!targetRole || !canManage(requesterRole, targetRole)) {
+    return res.status(403).json({ success: false, message: 'Insufficient role to block this member' });
+  }
 
   try {
     await db.query(
@@ -109,7 +183,6 @@ export const blockTeamMember = async (req, res) => {
 
     res.json({ success: true, message: 'Member blocked successfully' });
   } catch (err) {
-    console.error('Block member error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to block member' });
   }
 };
@@ -129,30 +202,23 @@ export const getTeamMembers = async (req, res) => {
 
     res.json({ success: true, members: result.rows });
   } catch (err) {
-    console.error('Fetch members error:', err.message);
     res.status(500).json({ success: false, message: 'Failed to fetch team members' });
   }
 };
+
 export const createProjectByAdmin = async (req, res) => {
   const {
-    project_name,
-    description,
-    document_path,
-    start_date = new Date(), // default to today
-    department_id,
-    duration,
-    created_by,
-    priority,
-    category,
-    team_id,
-    status = 'Active' // default status
+    project_name, description, document_path, start_date = new Date(),
+    department_id, duration, created_by, priority, category, team_id, status = 'Active'
   } = req.body;
 
+  const requesterRole = req.user.role;
+  if (!['admin', 'ceo', 'generalManager', 'productManager'].includes(requesterRole)) {
+    return res.status(403).json({ success: false, message: 'Insufficient role to create project' });
+  }
+
   if (!project_name || !created_by || !team_id || !priority || !category) {
-    return res.status(400).json({
-      success: false,
-      message: 'Missing required fields: project_name, created_by, team_id, priority, category'
-    });
+    return res.status(400).json({ success: false, message: 'Missing required fields' });
   }
 
   try {
@@ -173,16 +239,8 @@ export const createProjectByAdmin = async (req, res) => {
       ]
     );
 
-    res.json({
-      success: true,
-      message: 'Project created successfully',
-      project: result.rows[0]
-    });
+    res.json({ success: true, message: 'Project created successfully', project: result.rows[0] });
   } catch (err) {
-    console.error('Error creating project:', err.message);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to create project'
-    });
+    res.status(500).json({ success: false, message: 'Failed to create project' });
   }
 };
