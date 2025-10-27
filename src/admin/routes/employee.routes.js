@@ -8,7 +8,8 @@ import {
   blockTeamMember,
   getTeamMembers,
   createProjectByAdmin,
-  createTeam // ✅ NEW: Import createTeam controller
+  createTeam,
+  getAllTeams // ✅ NEW: Import createTeam controller
 } from '../controllers/employee.controller.js';
 
 const router = express.Router();
@@ -24,6 +25,8 @@ router.patch('/teams/:team_id/assign-role', requireAuth, assignTeamRole);
 router.delete('/teams/:team_id/remove-member', requireAuth, removeTeamMember);
 router.patch('/teams/:team_id/block-member', requireAuth, blockTeamMember);
 router.get('/teams/:team_id/members', requireAuth, getTeamMembers);
+router.get('/teams', requireAuth, getAllTeams);
+
 
 // 📁 Project Management
 router.post('/projects/create', requireAuth, createProjectByAdmin);

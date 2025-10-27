@@ -106,6 +106,34 @@ export const addTeamMember = async (req, res) => {
   }
 };
 
+export const getAllTeams = async (req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT t.id, t.name, t.description, t.created_by, t.created_at,
+              (
+                SELECT user_id
+                FROM team_members
+                WHERE team_id = t.id AND role = 'team leader'
+                LIMIT 1
+              ) AS team_leader_id
+       FROM teams t
+       ORDER BY t.created_at DESC`
+    );
+
+    res.json({
+      success: true,
+      teams: result.rows
+    });
+  } catch (err) {
+    console.error('Fetch teams error:', err.message);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch teams'
+    });
+  }
+};
+
+
 
 // Assign or update role
 export const assignTeamRole = async (req, res) => {
