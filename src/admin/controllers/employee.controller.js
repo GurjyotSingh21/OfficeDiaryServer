@@ -49,7 +49,7 @@ export const createTeam = async (req, res) => {
     team_leader_id = null
   } = req.body;
 
-  const requesterRole = req.user.role;
+  const requesterRole = req.user.role?.toLowerCase();
   const allowedRoles = ['admin', 'ceo', 'general manager', 'product manager'];
 
   if (!allowedRoles.includes(requesterRole)) {
@@ -82,6 +82,14 @@ export const createTeam = async (req, res) => {
 
     const team = result.rows[0];
 
+    // ✅ Add creator to team_members
+    await db.query(
+      `INSERT INTO team_members (team_id, user_id, role, status)
+       VALUES ($1, $2, 'member', 'active')`,
+      [team.id, created_by]
+    );
+
+    // ✅ Add team leader if provided
     if (team_leader_id) {
       await db.query(
         `INSERT INTO team_members (team_id, user_id, role, status)
@@ -106,6 +114,7 @@ export const createTeam = async (req, res) => {
     });
   }
 };
+
 
 
 
