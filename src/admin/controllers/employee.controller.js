@@ -46,14 +46,12 @@ export const createTeam = async (req, res) => {
     name,
     description,
     created_by,
-    team_leader_id,
-    department_id = null, // optional
-    backend_lead_id = null,
-    frontend_lead_id = null
+    team_leader_id
   } = req.body;
 
   const requesterRole = req.user.role;
   const allowedRoles = ['admin', 'ceo', 'generalManager', 'productManager'];
+  const creatorTeamRole = 'manager'; // ✅ must match allowed values in team_members.role_check
 
   if (!allowedRoles.includes(requesterRole)) {
     return res.status(403).json({
@@ -75,22 +73,12 @@ export const createTeam = async (req, res) => {
     const result = await db.query(
       `INSERT INTO teams (
          team_name, description, team_leader_id, created_by,
-         department_id, backend_lead_id, frontend_lead_id,
          status, created_at, updated_at
        ) VALUES (
          $1, $2, $3, $4,
-         $5, $6, $7,
          'Active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
        ) RETURNING *`,
-      [
-        name,
-        description,
-        team_leader_id,
-        created_by,
-        department_id,
-        backend_lead_id,
-        frontend_lead_id
-      ]
+      [name, description, team_leader_id, created_by]
     );
 
     const team = result.rows[0];
@@ -98,7 +86,7 @@ export const createTeam = async (req, res) => {
     await db.query(
       `INSERT INTO team_members (team_id, user_id, role, status)
        VALUES ($1, $2, $3, 'active')`,
-      [team.id, created_by, requesterRole]
+      [team.id, created_by, creatorTeamRole]
     );
 
     await db.query(
@@ -123,6 +111,7 @@ export const createTeam = async (req, res) => {
     });
   }
 };
+
 
 
 
