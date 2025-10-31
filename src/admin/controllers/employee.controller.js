@@ -250,10 +250,6 @@ export const blockTeamMember = async (req, res) => {
 export const getTeamMembers = async (req, res) => {
   const { team_id } = req.params;
 
-  if (!team_id || isNaN(team_id)) {
-    return res.status(400).json({ success: false, message: 'Invalid team_id' });
-  }
-
   try {
     const result = await db.query(
       `SELECT
@@ -264,20 +260,27 @@ export const getTeamMembers = async (req, res) => {
          tm.status,
          tm.added_at,
          u.name AS user_name,
-         u.profile_pic
+         u.profilepic AS profile_pic
        FROM team_members tm
-       LEFT JOIN users u ON tm.user_id = u.id
+       JOIN users u ON tm.user_id = u.id
        WHERE tm.team_id = $1
        ORDER BY tm.added_at ASC`,
       [team_id]
     );
 
-    res.json({ success: true, members: result.rows });
+    res.json({
+      success: true,
+      members: result.rows
+    });
   } catch (err) {
     console.error('Fetch team members error:', err);
-    res.status(500).json({ success: false, message: 'Failed to fetch team members' });
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch team members'
+    });
   }
 };
+
 
 
 export const createProjectByAdmin = async (req, res) => {
