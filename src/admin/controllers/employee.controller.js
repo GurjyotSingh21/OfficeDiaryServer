@@ -46,12 +46,12 @@ export const createTeam = async (req, res) => {
     name,
     description,
     created_by,
-    team_leader_id
+    team_leader_id = null // ✅ optional now
   } = req.body;
 
   const requesterRole = req.user.role;
   const allowedRoles = ['admin', 'ceo', 'generalManager', 'productManager'];
-  const creatorTeamRole = 'manager'; // ✅ must match allowed values in team_members.role_check
+  const creatorTeamRole = 'manager'; // ✅ must match allowed values in DB
 
   if (!allowedRoles.includes(requesterRole)) {
     return res.status(403).json({
@@ -60,10 +60,10 @@ export const createTeam = async (req, res) => {
     });
   }
 
-  if (!name || !created_by || !team_leader_id) {
+  if (!name || !created_by) {
     return res.status(400).json({
       success: false,
-      message: 'Missing required fields: name, created_by, team_leader_id'
+      message: 'Missing required fields: name, created_by'
     });
   }
 
@@ -89,11 +89,13 @@ export const createTeam = async (req, res) => {
       [team.id, created_by, creatorTeamRole]
     );
 
-    await db.query(
-      `INSERT INTO team_members (team_id, user_id, role, status)
-       VALUES ($1, $2, 'team leader', 'active')`,
-      [team.id, team_leader_id]
-    );
+    if (team_leader_id) {
+      await db.query(
+        `INSERT INTO team_members (team_id, user_id, role, status)
+         VALUES ($1, $2, 'team leader', 'active')`,
+        [team.id, team_leader_id]
+      );
+    }
 
     await db.query('COMMIT');
 
@@ -111,8 +113,6 @@ export const createTeam = async (req, res) => {
     });
   }
 };
-
-
 
 
 export const addTeamMember = async (req, res) => {
