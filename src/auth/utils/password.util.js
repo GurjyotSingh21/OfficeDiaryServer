@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 
-const SALT_ROUNDS = Number(process.env.BCRYPT_SALT_ROUNDS || 12);
+const SALT_ROUNDS = Number(process.env.OMS_BCRYPT_SALT_ROUNDS || 12);
 
 export const hashPassword = async (plain) => {
   return bcrypt.hash(plain, SALT_ROUNDS);

@@ -13,10 +13,10 @@ export const authenticateUser = (req, res, next) => {
 
   const token = authHeader.split(' ')[1];
   console.log(" Incoming token:", token);
-  console.log(" JWT_SECRET:", process.env.JWT_SECRET);
+  console.log(" OMS_JWT_SECRET:", process.env.OMS_JWT_SECRET);
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.OMS_JWT_SECRET);
     console.log(" Decoded token:", decoded);
 
     req.user = {

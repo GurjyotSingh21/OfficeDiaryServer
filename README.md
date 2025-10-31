@@ -58,5 +58,5 @@ This creates an admin using env vars `ADMIN_SEED_*`. Default email: `admin@examp
   - Creates a new user with `must_reset_password=true`
 
 ## Notes
-- For production, change `JWT_SECRET`, increase `BCRYPT_SALT_ROUNDS`, and disable the seed script.
+- For production, change `OMS_JWT_SECRET`, increase `OMS_BCRYPT_SALT_ROUNDS`, and disable the seed script.
 - Serve the frontend separately if needed; here it's static files for simplicity.

@@ -42,47 +42,88 @@ export const getEmployeeListWithStatus = async (req, res) => {
 // Search employees by name or id or both
 
 export const createTeam = async (req, res) => {
-  const { name, description, created_by, team_leader_id } = req.body;
-  const requesterRole = req.user.role;
+  const {
+    name,
+    description,
+    created_by,
+    team_leader_id,
+    department_id = null, // optional
+    backend_lead_id = null,
+    frontend_lead_id = null
+  } = req.body;
 
+  const requesterRole = req.user.role;
   const allowedRoles = ['admin', 'ceo', 'generalManager', 'productManager'];
+
   if (!allowedRoles.includes(requesterRole)) {
-    return res.status(403).json({ success: false, message: 'Insufficient role to create team' });
+    return res.status(403).json({
+      success: false,
+      message: 'Insufficient role to create team'
+    });
   }
 
   if (!name || !created_by || !team_leader_id) {
-    return res.status(400).json({ success: false, message: 'Missing required fields: name, created_by, team_leader_id' });
+    return res.status(400).json({
+      success: false,
+      message: 'Missing required fields: name, created_by, team_leader_id'
+    });
   }
 
   try {
+    await db.query('BEGIN');
+
     const result = await db.query(
-      `INSERT INTO teams (name, description, created_by, created_at)
-       VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
-       RETURNING *`,
-      [name, description, created_by]
+      `INSERT INTO teams (
+         team_name, description, team_leader_id, created_by,
+         department_id, backend_lead_id, frontend_lead_id,
+         status, created_at, updated_at
+       ) VALUES (
+         $1, $2, $3, $4,
+         $5, $6, $7,
+         'Active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+       ) RETURNING *`,
+      [
+        name,
+        description,
+        team_leader_id,
+        created_by,
+        department_id,
+        backend_lead_id,
+        frontend_lead_id
+      ]
     );
 
     const team = result.rows[0];
 
-    // Add creator as member
     await db.query(
       `INSERT INTO team_members (team_id, user_id, role, status)
        VALUES ($1, $2, $3, 'active')`,
       [team.id, created_by, requesterRole]
     );
 
-    // Add team leader
     await db.query(
       `INSERT INTO team_members (team_id, user_id, role, status)
-       VALUES ($1, $2, 'teamLeader', 'active')`,
+       VALUES ($1, $2, 'team leader', 'active')`,
       [team.id, team_leader_id]
     );
 
-    res.json({ success: true, message: 'Team created successfully', team });
+    await db.query('COMMIT');
+
+    res.json({
+      success: true,
+      message: 'Team created successfully',
+      team
+    });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Failed to create team' });
+    await db.query('ROLLBACK');
+    console.error('Create team error:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to create team'
+    });
   }
 };
+
 
 
 export const addTeamMember = async (req, res) => {
@@ -109,13 +150,7 @@ export const addTeamMember = async (req, res) => {
 export const getAllTeams = async (req, res) => {
   try {
     const result = await db.query(
-      `SELECT t.id, t.name, t.description, t.created_by, t.created_at,
-              (
-                SELECT user_id
-                FROM team_members
-                WHERE team_id = t.id AND role = 'team leader'
-                LIMIT 1
-              ) AS team_leader_id
+      `SELECT t.id, t.team_name AS name, t.description, t.team_leader_id, t.created_by, t.created_at
        FROM teams t
        ORDER BY t.created_at DESC`
     );
@@ -125,13 +160,14 @@ export const getAllTeams = async (req, res) => {
       teams: result.rows
     });
   } catch (err) {
-    console.error('Fetch teams error:', err.message);
+    console.error('Fetch teams error:', err); // log full error
     res.status(500).json({
       success: false,
       message: 'Failed to fetch teams'
     });
   }
 };
+
 
 
 

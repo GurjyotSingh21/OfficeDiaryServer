@@ -12,8 +12,9 @@ const pool = new Pool({
   pool_mode: 'session',
   ssl: { rejectUnauthorized: false },
   lookup: (hostname, options, callback) => {
-    dns.lookup(hostname, { family: 4 }, callback);
+    dns.lookup(hostname, { family: 4 }, callback); // 👈 Force IPv4
   },
 });
 
 export default pool;
+

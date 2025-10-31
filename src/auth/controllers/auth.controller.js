@@ -162,7 +162,7 @@ export const sendForgotOtp = async (req, res) => {
   try {
     console.log(`📤 Sending OTP to ${identifier} via SMTP...`);
     const success = await Promise.race([
-      sendEmail(identifier, process.env.OTP_EMAIL_SUBJECT, `Your OTP is <strong>${otp}</strong>`),
+      sendEmail(identifier, process.env.OMS_OTP_EMAIL_SUBJECT, `Your OTP is <strong>${otp}</strong>`),
       new Promise((_, reject) => setTimeout(() => reject(new Error('Email timeout')), 10000))
     ]);
 

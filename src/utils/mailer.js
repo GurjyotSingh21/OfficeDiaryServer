@@ -2,12 +2,12 @@ import sgMail from '@sendgrid/mail';
 import dotenv from 'dotenv';
 dotenv.config();
 
-sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+sgMail.setApiKey(process.env.OMS_SENDGRID_API_KEY);
 
 export const sendEmail = async (to, subject, text) => {
   const msg = {
     to,
-    from: process.env.SENDGRID_FROM_EMAIL,
+    from: process.env.OMS_SENDGRID_FROM_EMAIL,
     subject,
     html: `<p>${text}</p>`
   };

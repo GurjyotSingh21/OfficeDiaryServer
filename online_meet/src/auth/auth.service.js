@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import db from "../config/db.js";
 
-const JWT_SECRET = process.env.JWT_SECRET || "supersecret";
+const OMS_JWT_SECRET = process.env.OMS_JWT_SECRET || "supersecret";
 
 export async function signup(username, password) {
   const hashed = await bcrypt.hash(password, 10);
@@ -11,7 +11,7 @@ export async function signup(username, password) {
     "INSERT INTO users (username, password) VALUES ($1, $2)",
     [username, hashed]
   );
-  return jwt.sign({ username }, JWT_SECRET, { expiresIn: "1d" });
+  return jwt.sign({ username }, OMS_JWT_SECRET, { expiresIn: "1d" });
 }
 
 export async function login(username, password) {
@@ -25,5 +25,5 @@ export async function login(username, password) {
   const match = await bcrypt.compare(password, user.password);
   if (!match) throw new Error("Invalid credentials");
 
-  return jwt.sign({ username }, JWT_SECRET, { expiresIn: "1d" });
+  return jwt.sign({ username }, OMS_JWT_SECRET, { expiresIn: "1d" });
 }
