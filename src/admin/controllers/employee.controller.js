@@ -123,13 +123,32 @@ export const addTeamMember = async (req, res) => {
   const { user_id } = req.body;
 
   try {
-    const result = await db.query(
-      `INSERT INTO team_members (team_id, user_id, status) VALUES ($1, $2, 'active') RETURNING *`,
-      [team_id, user_id]
+    // Fetch role from users table
+    const { rows } = await db.query(
+      `SELECT role FROM users WHERE id = $1`,
+      [user_id]
     );
 
-    res.json({ success: true, message: 'Member added successfully', member: result.rows[0] });
+    const role = rows[0]?.role;
+    if (!role) {
+      return res.status(404).json({ success: false, message: 'User not found or role missing' });
+    }
+
+    // Insert into team_members
+    const result = await db.query(
+      `INSERT INTO team_members (team_id, user_id, role, status, added_at)
+       VALUES ($1, $2, $3, 'active', NOW())
+       RETURNING *`,
+      [team_id, user_id, role]
+    );
+
+    res.json({
+      success: true,
+      message: 'Member added successfully',
+      member: result.rows[0]
+    });
   } catch (err) {
+    console.error('Add member error:', err);
     res.status(500).json({ success: false, message: 'Failed to add member' });
   }
 };
@@ -147,10 +166,14 @@ export const getAllTeams = async (req, res) => {
          u.role AS team_leader_role,
          t.created_by,
          created_by_user.name AS created_by_name,
-         t.created_at
+         t.created_at,
+         COALESCE(member_stats.count, 0) AS member_count
        FROM teams t
        LEFT JOIN users u ON t.team_leader_id = u.id
        LEFT JOIN users created_by_user ON t.created_by::int = created_by_user.id
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*) FROM team_members tm WHERE tm.team_id = t.id
+       ) AS member_stats ON true
        ORDER BY t.created_at DESC`
     );
 
@@ -166,6 +189,7 @@ export const getAllTeams = async (req, res) => {
     });
   }
 };
+
 
 
 export const getMyTeams = async (req, res) => {
