@@ -150,7 +150,7 @@ export const getAllTeams = async (req, res) => {
          t.created_at
        FROM teams t
        LEFT JOIN users u ON t.team_leader_id = u.id
-       LEFT JOIN users created_by_user ON t.created_by = created_by_user.id
+       LEFT JOIN users created_by_user ON t.created_by::int = created_by_user.id
        ORDER BY t.created_at DESC`
     );
 
@@ -166,6 +166,7 @@ export const getAllTeams = async (req, res) => {
     });
   }
 };
+
 
 export const getMyTeams = async (req, res) => {
   const user_id = req.user.id;
