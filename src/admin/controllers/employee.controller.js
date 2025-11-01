@@ -120,17 +120,12 @@ export const createTeam = async (req, res) => {
 
 export const addTeamMember = async (req, res) => {
   const { team_id } = req.params;
-  const { user_id, role } = req.body;
-  const requesterRole = req.user.role;
-
-  if (!canManage(requesterRole, role)) {
-    return res.status(403).json({ success: false, message: 'Insufficient role to assign this member' });
-  }
+  const { user_id } = req.body;
 
   try {
     const result = await db.query(
-      `INSERT INTO team_members (team_id, user_id, role, status) VALUES ($1, $2, $3, 'active') RETURNING *`,
-      [team_id, user_id, role]
+      `INSERT INTO team_members (team_id, user_id, status) VALUES ($1, $2, 'active') RETURNING *`,
+      [team_id, user_id]
     );
 
     res.json({ success: true, message: 'Member added successfully', member: result.rows[0] });
@@ -138,6 +133,7 @@ export const addTeamMember = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to add member' });
   }
 };
+
 
 export const getAllTeams = async (req, res) => {
   try {
@@ -148,10 +144,13 @@ export const getAllTeams = async (req, res) => {
          t.description,
          t.team_leader_id,
          u.name AS team_leader_name,
+         u.role AS team_leader_role,
          t.created_by,
+         created_by_user.name AS created_by_name,
          t.created_at
        FROM teams t
        LEFT JOIN users u ON t.team_leader_id = u.id
+       LEFT JOIN users created_by_user ON t.created_by = created_by_user.id
        ORDER BY t.created_at DESC`
     );
 
@@ -167,6 +166,42 @@ export const getAllTeams = async (req, res) => {
     });
   }
 };
+
+export const getMyTeams = async (req, res) => {
+  const user_id = req.user.id;
+
+  try {
+    const result = await db.query(
+      `SELECT
+         t.id,
+         t.team_name AS name,
+         t.description,
+         t.team_leader_id,
+         u.name AS team_leader_name,
+         t.created_by,
+         t.created_at
+       FROM team_members tm
+       JOIN teams t ON tm.team_id = t.id
+       LEFT JOIN users u ON t.team_leader_id = u.id
+       WHERE tm.user_id = $1 AND tm.status = 'active'
+       ORDER BY t.created_at DESC`,
+      [user_id]
+    );
+
+    res.json({
+      success: true,
+      count: result.rowCount,
+      teams: result.rows
+    });
+  } catch (err) {
+    console.error('Fetch my teams error:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch your teams'
+    });
+  }
+};
+
 
 
 // Assign or update role
@@ -273,6 +308,7 @@ export const getTeamMembers = async (req, res) => {
 
     res.json({
       success: true,
+      count: result.rowCount,
       members: result.rows
     });
   } catch (err) {
@@ -283,6 +319,7 @@ export const getTeamMembers = async (req, res) => {
     });
   }
 };
+
 
 
 
