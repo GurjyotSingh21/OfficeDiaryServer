@@ -258,17 +258,17 @@ export const removeTeamMember = async (req, res) => {
   const { user_id } = req.body;
   const requesterRole = req.user.role;
 
-  const { rows } = await db.query(
-    `SELECT role FROM team_members WHERE team_id = $1 AND user_id = $2`,
-    [team_id, user_id]
-  );
-
-  const targetRole = rows[0]?.role;
-  if (!targetRole || !canManage(requesterRole, targetRole)) {
-    return res.status(403).json({ success: false, message: 'Insufficient role to remove this member' });
-  }
-
   try {
+    const { rows } = await db.query(
+      `SELECT role FROM users WHERE id = $1`,
+      [user_id]
+    );
+
+    const targetRole = rows[0]?.role;
+    if (!targetRole || !canManage(requesterRole, targetRole)) {
+      return res.status(403).json({ success: false, message: 'Insufficient role to remove this member' });
+    }
+
     await db.query(
       `DELETE FROM team_members WHERE team_id = $1 AND user_id = $2`,
       [team_id, user_id]
@@ -276,9 +276,11 @@ export const removeTeamMember = async (req, res) => {
 
     res.json({ success: true, message: 'Member removed successfully' });
   } catch (err) {
+    console.error('Remove member error:', err);
     res.status(500).json({ success: false, message: 'Failed to remove member' });
   }
 };
+
 
 
 // Block member in team
@@ -287,17 +289,17 @@ export const blockTeamMember = async (req, res) => {
   const { user_id } = req.body;
   const requesterRole = req.user.role;
 
-  const { rows } = await db.query(
-    `SELECT role FROM team_members WHERE team_id = $1 AND user_id = $2`,
-    [team_id, user_id]
-  );
-
-  const targetRole = rows[0]?.role;
-  if (!targetRole || !canManage(requesterRole, targetRole)) {
-    return res.status(403).json({ success: false, message: 'Insufficient role to block this member' });
-  }
-
   try {
+    const { rows } = await db.query(
+      `SELECT role FROM users WHERE id = $1`,
+      [user_id]
+    );
+
+    const targetRole = rows[0]?.role;
+    if (!targetRole || !canManage(requesterRole, targetRole)) {
+      return res.status(403).json({ success: false, message: 'Insufficient role to block this member' });
+    }
+
     await db.query(
       `UPDATE team_members SET status = 'blocked' WHERE team_id = $1 AND user_id = $2`,
       [team_id, user_id]
@@ -305,9 +307,11 @@ export const blockTeamMember = async (req, res) => {
 
     res.json({ success: true, message: 'Member blocked successfully' });
   } catch (err) {
+    console.error('Block member error:', err);
     res.status(500).json({ success: false, message: 'Failed to block member' });
   }
 };
+
 
 // Get all members with name and profile
 export const getTeamMembers = async (req, res) => {
