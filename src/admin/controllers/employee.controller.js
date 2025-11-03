@@ -123,6 +123,19 @@ export const addTeamMember = async (req, res) => {
   const { user_id } = req.body;
 
   try {
+    // Check if member already exists in the team
+    const existing = await db.query(
+      `SELECT 1 FROM team_members WHERE team_id = $1 AND user_id = $2`,
+      [team_id, user_id]
+    );
+
+    if (existing.rowCount > 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'Member already exists in this team'
+      });
+    }
+
     // Fetch role from users table
     const { rows } = await db.query(
       `SELECT role FROM users WHERE id = $1`,
@@ -131,7 +144,10 @@ export const addTeamMember = async (req, res) => {
 
     const role = rows[0]?.role;
     if (!role) {
-      return res.status(404).json({ success: false, message: 'User not found or role missing' });
+      return res.status(404).json({
+        success: false,
+        message: 'User not found or role missing'
+      });
     }
 
     // Insert into team_members
@@ -149,9 +165,13 @@ export const addTeamMember = async (req, res) => {
     });
   } catch (err) {
     console.error('Add member error:', err);
-    res.status(500).json({ success: false, message: 'Failed to add member' });
+    res.status(500).json({
+      success: false,
+      message: 'Failed to add member'
+    });
   }
 };
+
 
 
 export const getAllTeams = async (req, res) => {
