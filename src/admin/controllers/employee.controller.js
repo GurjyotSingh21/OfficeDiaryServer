@@ -278,28 +278,54 @@ export const removeTeamMember = async (req, res) => {
   const { user_id } = req.body;
   const requesterRole = req.user.role;
 
+  console.log('[Checkpoint 1] Received request to remove user:', user_id, 'from team:', team_id);
+
   try {
-    const { rows } = await db.query(
+    // Fetch target user's role
+    const roleResult = await db.query(
       `SELECT role FROM users WHERE id = $1`,
       [user_id]
     );
+    console.log('[Checkpoint 2] Fetched target user role:', roleResult.rows);
 
-    const targetRole = rows[0]?.role;
-    if (!targetRole || !canManage(requesterRole, targetRole)) {
+    const targetRole = roleResult.rows[0]?.role;
+    if (!targetRole) {
+      console.log('[Checkpoint 3] Target user not found or role missing');
+      return res.status(404).json({ success: false, message: 'User not found or role missing' });
+    }
+
+    // Permission check
+    if (!canManage(requesterRole, targetRole)) {
+      console.log('[Checkpoint 4] Permission denied for role:', requesterRole, 'to manage:', targetRole);
       return res.status(403).json({ success: false, message: 'Insufficient role to remove this member' });
     }
 
+    // Check if member exists in team
+    const check = await db.query(
+      `SELECT 1 FROM team_members WHERE team_id = $1 AND user_id = $2`,
+      [team_id, user_id]
+    );
+    console.log('[Checkpoint 5] Member existence check:', check.rowCount);
+
+    if (check.rowCount === 0) {
+      console.log('[Checkpoint 6] Member not found in team');
+      return res.status(404).json({ success: false, message: 'Member not found in team' });
+    }
+
+    // Delete member
     await db.query(
       `DELETE FROM team_members WHERE team_id = $1 AND user_id = $2`,
       [team_id, user_id]
     );
+    console.log('[Checkpoint 7] Member removed successfully');
 
     res.json({ success: true, message: 'Member removed successfully' });
   } catch (err) {
-    console.error('Remove member error:', err);
+    console.error('[Checkpoint 8] Internal server error:', err);
     res.status(500).json({ success: false, message: 'Failed to remove member' });
   }
 };
+
 
 
 
