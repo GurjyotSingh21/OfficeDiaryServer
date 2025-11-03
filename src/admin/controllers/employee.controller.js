@@ -1,4 +1,21 @@
 import db from '../../config/db.js';
+export const ROLE_HIERARCHY = {
+  admin: 7,
+  ceo: 6,
+  'general manager': 5,
+  'product manager': 4,
+  hr: 4,
+  'team leader': 3,
+  developer: 2,
+  'ui-ux designer': 2
+};
+
+// Role comparison utility
+export const canManage = (requesterRole, targetRole) => {
+  const requesterRank = ROLE_HIERARCHY[requesterRole?.toLowerCase()] ?? 0;
+  const targetRank = ROLE_HIERARCHY[targetRole?.toLowerCase()] ?? 0;
+  return requesterRank > targetRank;
+};
 
 export const getEmployeeListWithStatus = async (req, res) => {
   try {
@@ -281,7 +298,6 @@ export const removeTeamMember = async (req, res) => {
   console.log('[Checkpoint 1] Received request to remove user:', user_id, 'from team:', team_id);
 
   try {
-    // Fetch target user's role
     const roleResult = await db.query(
       `SELECT role FROM users WHERE id = $1`,
       [user_id]
@@ -294,13 +310,11 @@ export const removeTeamMember = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found or role missing' });
     }
 
-    // Permission check
     if (!canManage(requesterRole, targetRole)) {
       console.log('[Checkpoint 4] Permission denied for role:', requesterRole, 'to manage:', targetRole);
       return res.status(403).json({ success: false, message: 'Insufficient role to remove this member' });
     }
 
-    // Check if member exists in team
     const check = await db.query(
       `SELECT 1 FROM team_members WHERE team_id = $1 AND user_id = $2`,
       [team_id, user_id]
@@ -312,7 +326,6 @@ export const removeTeamMember = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Member not found in team' });
     }
 
-    // Delete member
     await db.query(
       `DELETE FROM team_members WHERE team_id = $1 AND user_id = $2`,
       [team_id, user_id]
@@ -326,37 +339,55 @@ export const removeTeamMember = async (req, res) => {
   }
 };
 
-
-
-
-// Block member in team
 export const blockTeamMember = async (req, res) => {
   const { team_id } = req.params;
   const { user_id } = req.body;
   const requesterRole = req.user.role;
 
+  console.log('[Checkpoint 1] Received request to block user:', user_id, 'from team:', team_id);
+
   try {
-    const { rows } = await db.query(
+    const roleResult = await db.query(
       `SELECT role FROM users WHERE id = $1`,
       [user_id]
     );
+    console.log('[Checkpoint 2] Fetched target user role:', roleResult.rows);
 
-    const targetRole = rows[0]?.role;
-    if (!targetRole || !canManage(requesterRole, targetRole)) {
+    const targetRole = roleResult.rows[0]?.role;
+    if (!targetRole) {
+      console.log('[Checkpoint 3] Target user not found or role missing');
+      return res.status(404).json({ success: false, message: 'User not found or role missing' });
+    }
+
+    if (!canManage(requesterRole, targetRole)) {
+      console.log('[Checkpoint 4] Permission denied for role:', requesterRole, 'to manage:', targetRole);
       return res.status(403).json({ success: false, message: 'Insufficient role to block this member' });
+    }
+
+    const check = await db.query(
+      `SELECT 1 FROM team_members WHERE team_id = $1 AND user_id = $2`,
+      [team_id, user_id]
+    );
+    console.log('[Checkpoint 5] Member existence check:', check.rowCount);
+
+    if (check.rowCount === 0) {
+      console.log('[Checkpoint 6] Member not found in team');
+      return res.status(404).json({ success: false, message: 'Member not found in team' });
     }
 
     await db.query(
       `UPDATE team_members SET status = 'blocked' WHERE team_id = $1 AND user_id = $2`,
       [team_id, user_id]
     );
+    console.log('[Checkpoint 7] Member blocked successfully');
 
     res.json({ success: true, message: 'Member blocked successfully' });
   } catch (err) {
-    console.error('Block member error:', err);
+    console.error('[Checkpoint 8] Internal server error:', err);
     res.status(500).json({ success: false, message: 'Failed to block member' });
   }
 };
+
 
 
 // Get all members with name and profile
