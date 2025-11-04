@@ -11,7 +11,8 @@ import {
   createTeam,
   getAllTeams,
   getMyTeams,
-  deleteTeam
+  deleteTeam,
+  getAllProjects
 } from '../controllers/employee.controller.js';
 
 const router = express.Router();
@@ -33,5 +34,6 @@ router.delete('/teams/:team_id/delete', requireAuth, deleteTeam);
 
 // 📁 Project Management
 router.post('/projects/create', requireAuth, createProjectByAdmin);
+router.get('/projects/all', requireAuth, getAllProjects);
 
 export default router;

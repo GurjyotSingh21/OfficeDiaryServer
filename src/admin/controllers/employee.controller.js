@@ -464,6 +464,26 @@ export const getTeamMembers = async (req, res) => {
   }
 };
 
+export const getAllProjects = async (req, res) => {
+  console.log('[Checkpoint 1] Received request to fetch all projects');
+
+  try {
+    const result = await db.query(
+      `SELECT
+        id, project_name, description, start_date,
+        created_by, priority, category, team_id,
+        team_name, status, created_at, updated_at
+      FROM projects
+      ORDER BY created_at DESC`
+    );
+
+    console.log('[Checkpoint 2] Projects fetched:', result.rowCount);
+    res.json({ success: true, projects: result.rows });
+  } catch (err) {
+    console.error('[Checkpoint 3] Internal server error:', err);
+    res.status(500).json({ success: false, message: 'Failed to fetch projects' });
+  }
+};
 
 
 export const createProjectByAdmin = async (req, res) => {
