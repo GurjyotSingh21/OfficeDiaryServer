@@ -466,15 +466,23 @@ export const getTeamMembers = async (req, res) => {
 
 
 
-
 export const createProjectByAdmin = async (req, res) => {
   const {
-    project_name, description, document_path, start_date = new Date(),
-    department_id, duration, created_by, priority, category, team_id, status = 'Active'
+    project_name,
+    description,
+    start_date = new Date(),
+    created_by,
+    priority,
+    category,
+    team_id,
+    team_name,
+    status = 'Active'
   } = req.body;
 
   const requesterRole = req.user.role;
-  if (!['admin', 'ceo', 'generalManager', 'productManager'].includes(requesterRole)) {
+  const allowedRoles = ['admin', 'ceo', 'generalManager', 'productManager'];
+
+  if (!allowedRoles.includes(requesterRole)) {
     return res.status(403).json({ success: false, message: 'Insufficient role to create project' });
   }
 
@@ -485,23 +493,25 @@ export const createProjectByAdmin = async (req, res) => {
   try {
     const result = await db.query(
       `INSERT INTO projects (
-        project_name, description, document_path, start_date,
-        department_id, duration, created_by, priority,
-        category, team_id, status, created_at, updated_at
+        project_name, description, start_date,
+        created_by, priority, category, team_id,
+        team_name, status, created_at, updated_at
       ) VALUES (
-        $1, $2, $3, $4,
-        $5, $6, $7, $8,
-        $9, $10, $11, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        $1, $2, $3,
+        $4, $5, $6, $7,
+        $8, $9, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
       ) RETURNING *`,
       [
-        project_name, description, document_path, start_date,
-        department_id, duration, created_by, priority,
-        category, team_id, status
+        project_name, description, start_date,
+        created_by, priority, category, team_id,
+        team_name, status
       ]
     );
 
     res.json({ success: true, message: 'Project created successfully', project: result.rows[0] });
   } catch (err) {
+    console.error('Project creation error:', err);
     res.status(500).json({ success: false, message: 'Failed to create project' });
   }
 };
+
