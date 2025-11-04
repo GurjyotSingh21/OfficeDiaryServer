@@ -292,12 +292,13 @@ export const deleteTeam = async (req, res) => {
   const { team_id } = req.params;
   const requesterRole = req.user.role;
 
-  console.log('[Checkpoint 1] Received request to delete team:', team_id);
+  console.log('[Checkpoint 1] Received request to delete team:', team_id, 'by role:', requesterRole);
 
   try {
-    if (!canManage(requesterRole, 'admin')) {
+    const allowedRoles = ['admin', 'ceo', 'general manager', 'product manager'];
+    if (!allowedRoles.includes(requesterRole?.toLowerCase())) {
       console.log('[Checkpoint 2] Permission denied for role:', requesterRole);
-      return res.status(403).json({ success: false, message: 'Insufficient role to delete team' });
+      return res.status(403).json({ success: false, message: 'Only admin, CEO, general manager, or product manager can delete teams' });
     }
 
     const check = await db.query(
