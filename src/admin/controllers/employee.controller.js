@@ -288,6 +288,56 @@ export const assignTeamRole = async (req, res) => {
   }
 };
 
+export const deleteTeam = async (req, res) => {
+  const { team_id } = req.params;
+  const { user_id } = req.body; // user requesting deletion
+  const requesterRole = req.user.role;
+
+  console.log('[Checkpoint 1] Received request to delete team:', team_id, 'by user:', user_id);
+
+  try {
+    // Fetch target user's role
+    const roleResult = await db.query(
+      `SELECT role FROM users WHERE id = $1`,
+      [user_id]
+    );
+    console.log('[Checkpoint 2] Fetched requester role:', roleResult.rows);
+
+    const targetRole = roleResult.rows[0]?.role;
+    if (!targetRole) {
+      console.log('[Checkpoint 3] Requester not found or role missing');
+      return res.status(404).json({ success: false, message: 'User not found or role missing' });
+    }
+
+    if (!canManage(requesterRole, 'admin')) {
+      console.log('[Checkpoint 4] Permission denied for role:', requesterRole, 'to delete team');
+      return res.status(403).json({ success: false, message: 'Insufficient role to delete team' });
+    }
+
+    const check = await db.query(
+      `SELECT 1 FROM teams WHERE id = $1`,
+      [team_id]
+    );
+    console.log('[Checkpoint 5] Team existence check:', check.rowCount);
+
+    if (check.rowCount === 0) {
+      console.log('[Checkpoint 6] Team not found');
+      return res.status(404).json({ success: false, message: 'Team not found' });
+    }
+
+    await db.query(
+      `DELETE FROM teams WHERE id = $1`,
+      [team_id]
+    );
+    console.log('[Checkpoint 7] Team deleted successfully');
+
+    res.json({ success: true, message: 'Team deleted successfully' });
+  } catch (err) {
+    console.error('[Checkpoint 8] Internal server error:', err);
+    res.status(500).json({ success: false, message: 'Failed to delete team' });
+  }
+};
+
 
 // Remove member from team
 export const removeTeamMember = async (req, res) => {
