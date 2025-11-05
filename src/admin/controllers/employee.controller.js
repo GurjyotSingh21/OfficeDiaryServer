@@ -493,6 +493,7 @@ export const getAllProjects = async (req, res) => {
          p.description,
          p.start_date,
          p.created_by,
+         u.name AS created_by_name,
          p.priority,
          p.category,
          p.team_id,
@@ -502,6 +503,7 @@ export const getAllProjects = async (req, res) => {
          p.updated_at
        FROM projects p
        JOIN teams t ON p.team_id = t.id
+       JOIN users u ON p.created_by = u.id
        ORDER BY p.created_at DESC`
     );
 
@@ -512,6 +514,7 @@ export const getAllProjects = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch projects' });
   }
 };
+
 
 
 
