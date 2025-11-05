@@ -495,7 +495,7 @@ export const getAllProjects = async (req, res) => {
          p.created_by,
          p.priority,
          p.category,
-         t.team_id,
+         p.team_id,
          t.team_name,
          p.status,
          p.created_at,
@@ -524,7 +524,6 @@ export const createProjectByAdmin = async (req, res) => {
     priority,
     category,
     team_id,
-    team_name,
     status = 'Active'
   } = req.body;
 
@@ -542,18 +541,18 @@ export const createProjectByAdmin = async (req, res) => {
   try {
     const result = await db.query(
       `INSERT INTO projects (
-        project_name, description, start_date,
-        created_by, priority, category, team_id,
-        team_name, status, created_at, updated_at
-      ) VALUES (
-        $1, $2, $3,
-        $4, $5, $6, $7,
-        $8, $9, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-      ) RETURNING *`,
+         project_name, description, start_date,
+         created_by, priority, category, team_id,
+         status, created_at, updated_at
+       ) VALUES (
+         $1, $2, $3,
+         $4, $5, $6, $7,
+         $8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+       ) RETURNING *`,
       [
         project_name, description, start_date,
         created_by, priority, category, team_id,
-        team_name, status
+        status
       ]
     );
 
@@ -563,4 +562,3 @@ export const createProjectByAdmin = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to create project' });
   }
 };
-
