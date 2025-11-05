@@ -55,6 +55,24 @@ export const getEmployeeListWithStatus = async (req, res) => {
   }
 };
 
+export const getTeamList = async (req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT id AS team_id, team_name FROM teams ORDER BY team_name ASC`
+    );
+
+    res.json({
+      success: true,
+      teams: result.rows
+    });
+  } catch (err) {
+    console.error('Fetch team list error:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch team list'
+    });
+  }
+};
 
 // Search employees by name or id or both
 
