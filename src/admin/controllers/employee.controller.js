@@ -488,11 +488,21 @@ export const getAllProjects = async (req, res) => {
   try {
     const result = await db.query(
       `SELECT
-        id, project_name, description, start_date,
-        created_by, priority, category, team_id,
-        team_name, status, created_at, updated_at
-      FROM projects
-      ORDER BY created_at DESC`
+         p.id,
+         p.project_name,
+         p.description,
+         p.start_date,
+         p.created_by,
+         p.priority,
+         p.category,
+         t.team_id,
+         t.team_name,
+         p.status,
+         p.created_at,
+         p.updated_at
+       FROM projects p
+       JOIN teams t ON p.team_id = t.id
+       ORDER BY p.created_at DESC`
     );
 
     console.log('[Checkpoint 2] Projects fetched:', result.rowCount);
@@ -502,6 +512,7 @@ export const getAllProjects = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch projects' });
   }
 };
+
 
 
 export const createProjectByAdmin = async (req, res) => {
