@@ -515,6 +515,42 @@ export const getAllProjects = async (req, res) => {
   }
 };
 
+export const getMyProjects = async (req, res) => {
+  const userId = req.user.id;
+
+  try {
+    const result = await db.query(
+      `SELECT
+         p.id,
+         p.project_name,
+         p.description,
+         p.start_date,
+         p.created_by,
+         u.name AS created_by_name,
+         p.priority,
+         p.category,
+         p.team_id,
+         t.team_name,
+         p.status,
+         p.created_at,
+         p.updated_at
+       FROM projects p
+       JOIN teams t ON p.team_id = t.id
+       JOIN users u ON p.created_by = u.id
+       WHERE p.team_id IN (
+         SELECT team_id FROM team_members
+         WHERE user_id = $1 AND status = 'active'
+       )
+       ORDER BY p.created_at DESC`,
+      [userId]
+    );
+
+    res.json({ success: true, projects: result.rows });
+  } catch (err) {
+    console.error('getMyProjects error:', err);
+    res.status(500).json({ success: false, message: 'Failed to fetch projects' });
+  }
+};
 
 
 

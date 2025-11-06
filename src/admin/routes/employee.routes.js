@@ -13,6 +13,7 @@ import {
   getMyTeams,
   deleteTeam,
   getAllProjects,
+  getMyProjects,
   getTeamList
 } from '../controllers/employee.controller.js';
 
@@ -37,5 +38,6 @@ router.get('/teams/list', getTeamList);
 // 📁 Project Management
 router.post('/projects/create', requireAuth, createProjectByAdmin);
 router.get('/projects/all', requireAuth, getAllProjects);
+router.get('/projects/my', requireAuth, getMyProjects);
 
 export default router;
