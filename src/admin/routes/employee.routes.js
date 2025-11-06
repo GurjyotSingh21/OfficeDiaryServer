@@ -14,6 +14,7 @@ import {
   deleteTeam,
   getAllProjects,
   getMyProjects,
+  deleteProject,
   getTeamList
 } from '../controllers/employee.controller.js';
 
@@ -39,5 +40,7 @@ router.get('/teams/list', getTeamList);
 router.post('/projects/create', requireAuth, createProjectByAdmin);
 router.get('/projects/all', requireAuth, getAllProjects);
 router.get('/projects/my', requireAuth, getMyProjects);
+router.delete('/projects/:id', requireAuth, deleteProject);
+
 
 export default router;

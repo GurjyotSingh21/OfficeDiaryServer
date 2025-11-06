@@ -601,3 +601,27 @@ export const createProjectByAdmin = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to create project' });
   }
 };
+
+export const deleteProject = async (req, res) => {
+  const { id } = req.params;
+  const requesterRole = req.user.role;
+  const allowedRoles = ['admin', 'ceo', 'generalManager', 'productManager'];
+
+  if (!allowedRoles.includes(requesterRole)) {
+    return res.status(403).json({ success: false, message: 'Insufficient role to delete project' });
+  }
+
+  try {
+    const result = await db.query(`DELETE FROM projects WHERE id = $1 RETURNING *`, [id]);
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Project not found' });
+    }
+
+    res.json({ success: true, message: 'Project deleted successfully', deletedProject: result.rows[0] });
+  } catch (err) {
+    console.error('Project deletion error:', err);
+    res.status(500).json({ success: false, message: 'Failed to delete project' });
+  }
+};
+
