@@ -3,17 +3,17 @@ import { uploadImage } from "../../utils/uploadImage.js";
 
 
 // Create task with priority and assignment
-export const createTask = async (title, description, priority, assignedTo, assignedBy, dueDate) => {
+export const createTask = async (title, description, priority, assignedTo, assignedBy, dueDate, projectId) => {
   const result = await pool.query(
-    `INSERT INTO tasks (title, description, priority, assigned_to, assigned_by, due_date)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-    [title, description, priority, assignedTo, assignedBy, dueDate]
+    `INSERT INTO tasks (title, description, priority, assigned_to, assigned_by, due_date, project_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+    [title, description, priority, assignedTo, assignedBy, dueDate, projectId]
   );
   return result.rows[0];
 };
 
 // Get tasks for a specific user
-export const getTasksForUser = async (userId) => {
+export const getTasksForUser = async (userId, projectId) => {
   const result = await pool.query(
     `SELECT 
        t.*, 
@@ -22,27 +22,31 @@ export const getTasksForUser = async (userId) => {
      FROM tasks t
      LEFT JOIN users u1 ON t.assigned_to = u1.id
      LEFT JOIN users u2 ON t.assigned_by = u2.id
-     WHERE t.assigned_to = $1 OR t.assigned_by = $1
+     WHERE (t.assigned_to = $1 OR t.assigned_by = $1)
+       AND t.project_id = $2
      ORDER BY t.created_at DESC`,
-    [userId]
+    [userId, projectId]
   );
   return result.rows;
 };
 
 
 
+
 // Get all tasks (admin only)
-export const getAllTasks = async () => {
-  const result = await pool.query(`
-    SELECT 
-      t.*, 
-      u.name AS assigned_to_name,
-      a.name AS assigned_by_name
-    FROM tasks t
-    LEFT JOIN users u ON t.assigned_to = u.id
-    LEFT JOIN users a ON t.assigned_by = a.id
-    ORDER BY t.created_at DESC
-  `);
+export const getAllTasks = async (projectId) => {
+  const result = await pool.query(
+    `SELECT 
+       t.*, 
+       u.name AS assigned_to_name,
+       a.name AS assigned_by_name
+     FROM tasks t
+     LEFT JOIN users u ON t.assigned_to = u.id
+     LEFT JOIN users a ON t.assigned_by = a.id
+     WHERE t.project_id = $1
+     ORDER BY t.created_at DESC`,
+    [projectId]
+  );
   return result.rows;
 };
 

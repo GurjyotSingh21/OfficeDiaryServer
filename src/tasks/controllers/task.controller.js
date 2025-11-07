@@ -12,9 +12,13 @@ import { uploadImage } from "../../utils/uploadImage.js";
 // Create task with hierarchy check
 export const createTaskController = async (req, res) => {
   try {
-    const { title, description, priority, assignedTo, dueDate } = req.body;
+    const { title, description, priority, assignedTo, dueDate, projectId } = req.body;
     const assignedBy = req.user.id;
     const assignerRole = req.user.role;
+
+    if (!projectId) {
+  return res.status(400).json({ message: 'projectId is required' });
+}
 
     if (assignedTo === assignedBy) {
       return res.status(400).json({ message: 'Cannot assign task to yourself' });
@@ -51,7 +55,13 @@ export const createTaskController = async (req, res) => {
 export const getMyTasks = async (req, res) => {
   try {
     const userId = req.user.id;
-    const tasks = await getTasksForUser(userId);
+    const projectId = parseInt(req.query.projectId);
+
+    if (!projectId) {
+      return res.status(400).json({ message: 'projectId is required' });
+    }
+
+    const tasks = await getTasksForUser(userId, projectId);
 
     const grouped = {
       todo: [],
@@ -79,8 +89,13 @@ export const getAllTasksController = async (req, res) => {
     if (req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Access denied' });
     }
+    const projectId = parseInt(req.query.projectId);
 
-    const tasks = await getAllTasks();
+    if (!projectId) {
+      return res.status(400).json({ message: 'projectId is required' });
+    }
+
+    const tasks = await getAllTasks(projectId);
     res.status(200).json({ success: true, data: tasks });
   } catch (err) {
     console.error('❌ Task fetch error:', err.stack || err.message || err);

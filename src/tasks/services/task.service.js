@@ -9,8 +9,8 @@ export const deleteTaskService = async (taskId) => {
   if (result.rowCount === 0) throw new Error('Task not found');
 };
 
-export const createTaskService = async (title, description, assignedTo, assignedBy) =>
-  await createTask(title, description, assignedTo, assignedBy);
+export const createTaskService = async (title, description, assignedTo, assignedBy, projectId) =>
+  await createTask(title, description, assignedTo, assignedBy, projectId);
 
 export const getTasksService = async (userId) =>
   await getTasksForUser(userId);
