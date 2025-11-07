@@ -43,7 +43,7 @@ export const createTaskController = async (req, res) => {
       return res.status(400).json({ message: 'Invalid priority level' });
     }
 
-    const task = await createTask(title, description, priority, assignedTo, assignedBy, dueDate);
+    const task = await createTask(title, description, priority, assignedTo, assignedBy, dueDate, projectId);
     res.status(201).json({ message: 'Task created', task });
   } catch (err) {
     res.status(400).json({ message: err.message });
