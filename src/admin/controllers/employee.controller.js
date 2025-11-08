@@ -77,14 +77,15 @@ export const getEmployeeListByTeamWithStatus = async (req, res) => {
           WHEN a.check_in IS NOT NULL AND a.check_out IS NULL THEN 'Active'
           ELSE 'Inactive'
         END AS status
-      FROM users u
+      FROM team_members tm
+      JOIN users u ON tm.user_id = u.id
       LEFT JOIN (
         SELECT DISTINCT ON (user_id) *
         FROM attendance
         ORDER BY user_id, check_in DESC
       ) a ON u.id = a.user_id
-      LEFT JOIN teams t ON u.team_id = t.id
-      WHERE u.role != 'admin' AND u.team_id = $1
+      LEFT JOIN teams t ON tm.team_id = t.id
+      WHERE u.role != 'admin' AND tm.team_id = $1
     `;
 
     const { rows } = await db.query(query, [teamId]);
@@ -101,6 +102,7 @@ export const getEmployeeListByTeamWithStatus = async (req, res) => {
     });
   }
 };
+
 
 
 
