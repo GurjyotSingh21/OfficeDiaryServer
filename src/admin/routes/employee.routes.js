@@ -15,7 +15,8 @@ import {
   getAllProjects,
   getMyProjects,
   deleteProject,
-  getTeamList
+  getTeamList,
+  getEmployeeListByTeamWithStatus
 } from '../controllers/employee.controller.js';
 
 const router = express.Router();
@@ -35,6 +36,7 @@ router.get('/teams', requireAuth, getAllTeams);
 router.get('/my-teams', requireAuth, getMyTeams); // ✅ NEW: Get teams for logged-in employee
 router.delete('/teams/:team_id/delete', requireAuth, deleteTeam);
 router.get('/teams/list', getTeamList);
+router.get('/employees/team', requireAuth, getEmployeeListByTeamWithStatus);
 
 // 📁 Project Management
 router.post('/projects/create', requireAuth, createProjectByAdmin);

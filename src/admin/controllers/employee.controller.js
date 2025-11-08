@@ -55,6 +55,55 @@ export const getEmployeeListWithStatus = async (req, res) => {
   }
 };
 
+export const getEmployeeListByTeamWithStatus = async (req, res) => {
+  try {
+    const { teamId } = req.query;
+
+    if (!teamId) {
+      return res.status(400).json({ message: 'teamId is required' });
+    }
+
+    const query = `
+      SELECT 
+        u.id,
+        u.name,
+        u.role,
+        u.profilepic,
+        u.phonenumber AS "phoneNumber",
+        u.is_blocked,
+        t.team_name,
+        CASE 
+          WHEN u.is_blocked = true THEN 'Blocked'
+          WHEN a.check_in IS NOT NULL AND a.check_out IS NULL THEN 'Active'
+          ELSE 'Inactive'
+        END AS status
+      FROM users u
+      LEFT JOIN (
+        SELECT DISTINCT ON (user_id) *
+        FROM attendance
+        ORDER BY user_id, check_in DESC
+      ) a ON u.id = a.user_id
+      LEFT JOIN teams t ON u.team_id = t.id
+      WHERE u.role != 'admin' AND u.team_id = $1
+    `;
+
+    const { rows } = await db.query(query, [teamId]);
+
+    res.json({
+      success: true,
+      data: rows
+    });
+  } catch (err) {
+    console.error('Error fetching employee list by team:', err.message);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch employee list'
+    });
+  }
+};
+
+
+
 export const getTeamList = async (req, res) => {
   try {
     const result = await db.query(
