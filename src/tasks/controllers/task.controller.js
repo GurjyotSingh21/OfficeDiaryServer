@@ -121,7 +121,6 @@ export const updateTaskStatusController = async (req, res) => {
 };
 
 
-// Submit daily log
 export const submitTaskLogController = async (req, res) => {
   try {
     const userId = req.user?.id;
@@ -147,7 +146,7 @@ export const submitTaskLogController = async (req, res) => {
     }
 
     const { rows: taskRows } = await pool.query(
-      `SELECT assigned_to FROM tasks WHERE id = $1`,
+      `SELECT assigned_to, project_id FROM tasks WHERE id = $1`,
       [taskId]
     );
 
@@ -155,15 +154,17 @@ export const submitTaskLogController = async (req, res) => {
       return res.status(404).json({ message: 'Task not found' });
     }
 
-    if (taskRows[0].assigned_to !== userId) {
+    const { assigned_to, project_id } = taskRows[0];
+
+    if (assigned_to !== userId) {
       return res.status(403).json({ message: 'You are not allowed to submit logs for this task' });
     }
 
     const { rows } = await pool.query(
-      `INSERT INTO task_logs (task_id, user_id, log, hours_worked, photos)
-       VALUES ($1, $2, $3, $4, $5::jsonb)
+      `INSERT INTO task_logs (task_id, user_id, log, hours_worked, photos, project_id)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6)
        RETURNING *`,
-      [taskId, userId, log, hoursWorked, JSON.stringify(photos)]
+      [taskId, userId, log, hoursWorked, JSON.stringify(photos), project_id]
     );
 
     res.status(200).json({
@@ -296,40 +297,49 @@ export const getTaskLogsController = async (req, res) => {
   try {
     const userId = req.user.id;
     const role = req.user.role;
+    const projectId = parseInt(req.query.projectId);
+
+    if (!projectId) {
+      return res.status(400).json({ message: 'projectId is required' });
+    }
 
     const baseQuery = `
       SELECT 
         l.id, l.log AS daily_log, l.created_at, l.hours_worked, l.photos,
+        l.project_id, p.project_name,
         t.title, t.status, t.priority,
         u1.name AS assigned_to_name,
         u2.name AS assigned_by_name
       FROM task_logs l
       JOIN tasks t ON l.task_id = t.id
+      JOIN projects p ON l.project_id = p.id
       LEFT JOIN users u1 ON t.assigned_to = u1.id
       LEFT JOIN users u2 ON t.assigned_by = u2.id
     `;
 
     const condition = (role === 'admin' || role === 'general manager')
-      ? ''
-      : 'WHERE t.assigned_by = $1 OR t.assigned_to = $1';
+      ? 'WHERE l.project_id = $1'
+      : 'WHERE l.project_id = $1 AND (t.assigned_by = $2 OR t.assigned_to = $2)';
 
     const order = 'ORDER BY l.created_at DESC';
 
     const query = [baseQuery, condition, order].join('\n');
-    const values = (role === 'admin' || role === 'general manager') ? [] : [userId];
+    const values = (role === 'admin' || role === 'general manager') ? [projectId] : [projectId, userId];
 
     const { rows } = await pool.query(query, values);
 
     const logs = rows.map(row => ({
       id: row.id,
-      daily_log: row.daily_log,
-      created_at: row.created_at,
-      hours_worked: row.hours_worked,
+      dailyLog: row.daily_log,
+      createdAt: row.created_at,
+      hoursWorked: row.hours_worked,
+      projectId: row.project_id,
+      projectName: row.project_name,
       title: row.title,
       status: row.status,
       priority: row.priority,
-      assigned_to_name: row.assigned_to_name,
-      assigned_by_name: row.assigned_by_name,
+      assignedToName: row.assigned_to_name,
+      assignedByName: row.assigned_by_name,
       photos: row.photos || []
     }));
 
