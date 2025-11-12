@@ -1,4 +1,4 @@
-// src/meetings/meeting.route.js
+// online_meeting/meetings/meeting.route.js
 import express from "express";
 //import { v4 as uuidv4 } from "uuid";
 
