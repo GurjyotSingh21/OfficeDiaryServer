@@ -6,8 +6,15 @@ import swaggerUi from "swagger-ui-express";
 import YAML from "yamljs";
 import { createRequire } from "module";
 import { setMaxListeners } from "events";
+import http from "http";
+import { Server } from "socket.io";
 import "./config/db.js";
 import "./jobs/autoCheckoutScheduler.js";
+
+// Meeting feature: Socket handlers
+import { setupSignaling } from "./online_meeting/signaling/signaling.gateway.js";
+import { setupChat } from "./online_meeting/chat/chat.gateway.js";
+import { setupMediasoup } from "./online_meeting/media/mediasoup.config.js";
 
 // Routes
 import authRoutes from "./auth/routes/auth.routes.js";
@@ -24,6 +31,7 @@ import userRoutes from "./users/routes/user.routes.js";
 import generalSettingsRoutes from "./settings/routes/generalsettings.route.js";
 import payrollRecordsRoutes from "./payroll/routes/payrollRecords.routes.js";
 import deductionsalary from "./payroll/routes/payroll.routes.js";
+import meetingRoutes from "./online_meeting/routes/meeting.routes.js";
 
 dotenv.config();
 const app = express();
@@ -58,6 +66,7 @@ app.use("/api/attendance", attendanceRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/meetings", meetingRoutes);
 
 // Health check
 app.get("/health", (_req, res) => {
@@ -69,7 +78,29 @@ app.use((_req, res) => {
   res.status(404).json({ message: "Route not found" });
 });
 
+// Create HTTP server and attach Socket.IO
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: ["http://localhost:5500", "http://127.0.0.1:5500"],
+    methods: ["GET", "POST"]
+  }
+});
+
+// Setup Mediasoup SFU
+setupMediasoup(io);
+
+// Setup signaling and chat
+setupSignaling(io);
+setupChat(io);
+
+// Socket.IO connection logs
+io.on("connection", (socket) => {
+  socket.emit("PING", "Socket.IO is working");
+  console.log("Socket.IO connected:", socket.id);
+});
+
 // Start server
-app.listen(OMS_PORT, () => {
+server.listen(OMS_PORT, () => {
   console.log(`🚀 Server running on http://localhost:${OMS_PORT}`);
 });
