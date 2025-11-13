@@ -74,7 +74,7 @@ export function setupSignaling(io) {
     console.log(`✅ Socket connected: ${socket.id}`);
 
     // 🟢 When user joins a meeting
-    socket.on(SIGNALING_EVENTS.JOIN_MEETING, ({ meetingId, userId }) => {
+    socket.on(SIGNALING_EVENTS.JOIN_MEETING, ({ meetingId, userId, userName }) => {
       socket.join(meetingId);
       console.log(`📡 ${userId} joined meeting ${meetingId}`);
 
@@ -82,6 +82,7 @@ export function setupSignaling(io) {
       io.to(meetingId).emit(SIGNALING_EVENTS.USER_JOINED, {
         userId,
         socketId: socket.id,
+        userName,
       });
     });
 
