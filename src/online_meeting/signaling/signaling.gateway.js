@@ -192,12 +192,13 @@ export function setupSignaling(io) {
     });
 
     // 🔴 When user leaves a meeting explicitly
-    socket.on(SIGNALING_EVENTS.LEAVE_MEETING, ({ meetingId, userId }) => {
+    socket.on(SIGNALING_EVENTS.LEAVE_MEETING, ({ meetingId, userId, userName }) => {
       socket.leave(meetingId);
-      console.log(`🚪 ${userId} left meeting ${meetingId}`);
+      console.log(`🚪 ${userName} left meeting ${meetingId}`);
 
       io.to(meetingId).emit(SIGNALING_EVENTS.USER_LEFT, {
         userId,
+        userName,
         socketId: socket.id,
       });
     });
