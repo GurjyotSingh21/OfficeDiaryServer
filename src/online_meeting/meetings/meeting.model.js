@@ -1,12 +1,21 @@
-// src/meetings/meeting.model.js
-import db from "../config/db.js"; // Your PostgreSQL client
+import db from "../config/db.js";
+import { nanoid } from "nanoid"; // install with: npm i nanoid
 
 export async function createMeetingRecord(hostId, title) {
+  const code = nanoid(6); // e.g. "a1b2c3"
   const result = await db.query(
-    "INSERT INTO meetings (host_id, title) VALUES ($1, $2) RETURNING id, title",
-    [hostId, title]
+    "INSERT INTO meetings (host_id, title, code) VALUES ($1, $2, $3) RETURNING id, title, code",
+    [hostId, title, code]
   );
-  return result.rows[0]; // returns inserted meeting info
+  return result.rows[0];
+}
+
+export async function getMeetingByCode(code) {
+  const result = await db.query(
+    "SELECT * FROM meetings WHERE code = $1",
+    [code]
+  );
+  return result.rows[0];
 }
 
 export async function addParticipant(meetingId, userId) {

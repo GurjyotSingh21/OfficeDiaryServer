@@ -29,6 +29,7 @@
     "mediasoup": "^3.19.9",
     "moment-timezone": "^0.6.0",
     "multer": "^2.0.2",
+    "nanoid": "^5.1.6",
     "node-cron": "^4.2.1",
     "nodemailer": "^7.0.9",
     "pg": "^8.16.3",
